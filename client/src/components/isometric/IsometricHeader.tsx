@@ -44,11 +44,27 @@ export const IsometricClockControls: React.FC<{
   clock: UseGameClockReturn;
   onOpenAdmin?: () => void;
   onOpenSaveLoad?: () => void;
-}> = ({ clock, onOpenAdmin, onOpenSaveLoad }) => {
+  showCoords?: boolean;
+  onToggleCoords?: () => void;
+}> = ({ clock, onOpenAdmin, onOpenSaveLoad, showCoords, onToggleCoords }) => {
   const { isPlaying, speed, togglePlay, setSpeed } = clock;
 
   return (
     <div className="flex items-center gap-2 bg-stone-900/90 px-2.5 py-1 rounded-xl border border-stone-800 text-xs font-mono shadow-xl backdrop-blur-md select-none">
+      {onToggleCoords && (
+        <label
+          title="Pokaż / ukryj współrzędne (x,y) na polach mapy"
+          className="px-2 py-0.5 rounded-lg font-bold cursor-pointer transition-all flex items-center gap-1.5 bg-stone-800 border border-stone-700 text-stone-200 hover:bg-stone-700 hover:text-amber-200"
+        >
+          <input
+            type="checkbox"
+            checked={!!showCoords}
+            onChange={onToggleCoords}
+            className="accent-amber-500 cursor-pointer"
+          />
+          <span>Współrzędne</span>
+        </label>
+      )}
       {onOpenSaveLoad && (
         <button
           type="button"

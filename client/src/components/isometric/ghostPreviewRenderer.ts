@@ -13,6 +13,12 @@ import {
   canPlaceFlaxField,
   isHopField,
   canPlaceHopField,
+  isRubberField,
+  canPlaceRubberField,
+  isCottonField,
+  canPlaceCottonField,
+  isTobaccoField,
+  canPlaceTobaccoField,
   isBuildingAdjacentToRoad,
 } from './pastureTopology';
 
@@ -114,14 +120,28 @@ export function renderGhostPreview(p: GhostPreviewParams) {
     const hopFieldValid =
       !isHopField(selectedType.typeId) ||
       canPlaceHopField(hoverTile, curSizeX, curSizeY, placedBuildings);
+    const rubberFieldValid =
+      !isRubberField(selectedType.typeId) ||
+      canPlaceRubberField(hoverTile, curSizeX, curSizeY, placedBuildings);
+    const cottonFieldValid =
+      !isCottonField(selectedType.typeId) ||
+      canPlaceCottonField(hoverTile, curSizeX, curSizeY, placedBuildings);
+    const tobaccoFieldValid =
+      !isTobaccoField(selectedType.typeId) ||
+      canPlaceTobaccoField(hoverTile, curSizeX, curSizeY, placedBuildings);
     const isAgriculturalModule =
       isPasture(selectedType.typeId) ||
       isWheatField(selectedType.typeId) ||
       isFlaxField(selectedType.typeId) ||
-      isHopField(selectedType.typeId);
+      isHopField(selectedType.typeId) ||
+      isRubberField(selectedType.typeId) ||
+      isCottonField(selectedType.typeId) ||
+      isTobaccoField(selectedType.typeId);
     const isRoadExempt =
       isAgriculturalModule ||
-      selectedType.typeId === 'city_miniature';
+      selectedType.typeId === 'city_miniature' ||
+      selectedType.typeId === 'oak' ||
+      selectedType.typeId.startsWith('park_');
     const roadValid =
       isRoadExempt ||
       isBuildingAdjacentToRoad(hoverTile, curSizeX, curSizeY, terrainTiles);
@@ -137,6 +157,9 @@ export function renderGhostPreview(p: GhostPreviewParams) {
       wheatFieldValid &&
       flaxFieldValid &&
       hopFieldValid &&
+      rubberFieldValid &&
+      cottonFieldValid &&
+      tobaccoFieldValid &&
       roadValid &&
       woodcutterValid &&
       gold >= selectedType.cost;

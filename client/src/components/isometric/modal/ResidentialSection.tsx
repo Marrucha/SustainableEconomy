@@ -50,6 +50,7 @@ export const ResidentialSection: React.FC<ResidentialSectionProps> = ({
     );
   }
 
+  const isRectory = building?.typeId === 'rectory_monastery';
   const rent = buildingState.rentPerApartment ?? 18;
   const occupancy = building
     ? getTenantsForBuilding(building, allWorldBuildings, buildingsState)
@@ -103,36 +104,38 @@ export const ResidentialSection: React.FC<ResidentialSectionProps> = ({
         </div>
       )}
 
-      {/* CZYNSZ ZA WYNAJEM */}
-      <div className="bg-stone-800/40 p-4 rounded-2xl border border-stone-800 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-semibold text-xs text-amber-300 uppercase">
-              🪙 Czynsz za mieszkanie
-            </p>
-            <p className="text-[11px] text-stone-400">
-              Wysoki czynsz zwiększa przychód, lecz obniża zadowolenie lokatorów
-            </p>
+      {/* CZYNSZ ZA WYNAJEM (BRAK NA PLEBANII) */}
+      {!isRectory && (
+        <div className="bg-stone-800/40 p-4 rounded-2xl border border-stone-800 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-semibold text-xs text-amber-300 uppercase">
+                🪙 Czynsz za mieszkanie
+              </p>
+              <p className="text-[11px] text-stone-400">
+                Wysoki czynsz zwiększa przychód, lecz obniża zadowolenie lokatorów
+              </p>
+            </div>
+            <span className="font-mono text-base font-bold text-emerald-400">
+              £ {rent} / msc
+            </span>
           </div>
-          <span className="font-mono text-base font-bold text-emerald-400">
-            £ {rent} / msc
-          </span>
+          <input
+            type="range"
+            min="8"
+            max="45"
+            step="1"
+            value={rent}
+            onChange={(e) => onUpdateState({ rentPerApartment: parseInt(e.target.value, 10) })}
+            className="w-full accent-amber-500 cursor-pointer"
+          />
+          <div className="flex justify-between text-[11px] text-stone-400 font-mono">
+            <span>Przystępny (£8)</span>
+            <span>Rynkowy (£18)</span>
+            <span>Luksusowy (£45)</span>
+          </div>
         </div>
-        <input
-          type="range"
-          min="8"
-          max="45"
-          step="1"
-          value={rent}
-          onChange={(e) => onUpdateState({ rentPerApartment: parseInt(e.target.value, 10) })}
-          className="w-full accent-amber-500 cursor-pointer"
-        />
-        <div className="flex justify-between text-[11px] text-stone-400 font-mono">
-          <span>Przystępny (£8)</span>
-          <span>Rynkowy (£18)</span>
-          <span>Luksusowy (£45)</span>
-        </div>
-      </div>
+      )}
 
       {/* STANDARD UTRZYMANIA */}
       <div>

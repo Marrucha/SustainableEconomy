@@ -74,18 +74,29 @@ export function renderMarketplaceOverlay({
       const boxX = centerX - boxW / 2;
       const boxY = anchorY - boxH - 30;
 
+      const glassGrad = ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxH);
+      glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+      glassGrad.addColorStop(0.5, 'rgba(30, 41, 59, 0.26)');
+      glassGrad.addColorStop(1, 'rgba(15, 23, 42, 0.34)');
+
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') {
         ctx.roundRect(boxX, boxY, boxW, boxH, 7);
       } else {
         ctx.rect(boxX, boxY, boxW, boxH);
       }
-      ctx.fillStyle = 'rgba(17, 24, 39, 0.88)';
+      ctx.fillStyle = glassGrad;
       ctx.fill();
 
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.fillRect(boxX, boxY, boxW, boxH * 0.45);
+      ctx.restore();
+
       ctx.shadowColor = 'transparent';
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = 'rgba(163, 163, 163, 0.75)';
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
       ctx.stroke();
 
       ctx.beginPath();
@@ -93,13 +104,16 @@ export function renderMarketplaceOverlay({
       ctx.lineTo(centerX + 5, boxY + boxH);
       ctx.lineTo(centerX, boxY + boxH + 6);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(163, 163, 163, 0.75)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
       ctx.fill();
 
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetY = 1;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = 'bold 10px sans-serif';
-      ctx.fillStyle = '#d6d3d1';
+      ctx.fillStyle = '#f3f4f6';
       ctx.fillText('Wolny', centerX, boxY + boxH / 2);
 
       ctx.restore();
@@ -130,17 +144,28 @@ export function renderMarketplaceOverlay({
         : 'rgba(16, 185, 129, 0.85)'
       : 'rgba(56, 189, 248, 0.8)';
 
+    const glassGrad = ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxH);
+    glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+    glassGrad.addColorStop(0.5, 'rgba(30, 41, 59, 0.28)');
+    glassGrad.addColorStop(1, 'rgba(15, 23, 42, 0.36)');
+
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') {
       ctx.roundRect(boxX, boxY, boxW, boxH, 9);
     } else {
       ctx.rect(boxX, boxY, boxW, boxH);
     }
-    ctx.fillStyle = 'rgba(17, 24, 39, 0.92)';
+    ctx.fillStyle = glassGrad;
     ctx.fill();
 
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.fillRect(boxX, boxY, boxW, boxH * 0.42);
+    ctx.restore();
+
     ctx.shadowColor = 'transparent';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.2;
     ctx.strokeStyle = borderColor;
     ctx.stroke();
 
@@ -152,6 +177,9 @@ export function renderMarketplaceOverlay({
     ctx.fillStyle = borderColor;
     ctx.fill();
 
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 1;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 10px sans-serif';

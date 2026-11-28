@@ -18,16 +18,16 @@ export function useIsometricAssets() {
       orchard_rot90: '/sprites/assets_1880/orchard_rot90.png',
 
       // 2a. Plantacja Lnu 2x2 i Pole Lnu 2x2 (4x4 wiejskie)
-      flax_farm_norm: '/sprites/assets_1880/flax_farm_norm.png',
-      flax_farm_rot90: '/sprites/assets_1880/flax_farm_rot90.png',
+      flax_farm_norm: '/sprites/assets_1880/flax_farm_norm.png?v=2',
+      flax_farm_rot90: '/sprites/assets_1880/flax_farm_rot90.png?v=2',
       flax_field_norm: '/sprites/assets_1880/flax_field_norm.png',
       flax_field_rot90: '/sprites/assets_1880/flax_field_rot90.png',
 
       // 2aa. Farma Chmielu 2x2 i Chmielnik 2x2 (4x4 wiejskie)
-      hop_farm_norm: '/sprites/assets_1880/hop_farm_norm.png',
-      hop_farm_rot90: '/sprites/assets_1880/hop_farm_rot90.png',
-      hop_field_norm: '/sprites/assets_1880/hop_field_norm.png',
-      hop_field_rot90: '/sprites/assets_1880/hop_field_rot90.png',
+      hop_farm_norm: '/sprites/assets_1880/hop_farm_norm.png?v=2',
+      hop_farm_rot90: '/sprites/assets_1880/hop_farm_rot90.png?v=2',
+      hop_field_norm: '/sprites/assets_1880/hop_field_norm.png?v=2',
+      hop_field_rot90: '/sprites/assets_1880/hop_field_rot90.png?v=2',
 
       // 2b. Farma Hodowlana i Pastwiska
       livestock_farm_norm: '/sprites/assets_1880/livestock_farm_norm.png',
@@ -36,6 +36,8 @@ export function useIsometricAssets() {
       pasture_cattle_rot90: '/sprites/assets_1880/pasture_cattle_rot90.png',
       pasture_sheep_norm: '/sprites/assets_1880/pasture_sheep_norm.png',
       pasture_sheep_rot90: '/sprites/assets_1880/pasture_sheep_rot90.png',
+      pasture_horses_norm: '/sprites/assets_1880/pasture_horses_norm.png?v=1',
+      pasture_horses_rot90: '/sprites/assets_1880/pasture_horses_rot90.png?v=1',
 
       // 2c. Średnie Miasto 12x12 (Dla widoku wiejskiego)
       city_miniature_norm: '/sprites/assets_1880/city_miniature_norm.png',
@@ -44,10 +46,10 @@ export function useIsometricAssets() {
       city_medium_12x12_rot90: '/sprites/assets_1880/city_medium_12x12_rot90.png',
 
       // 2d. Kopalnia Węgla i Rudy (Wiejska 8x8)
-      mine_shaft_norm: '/sprites/assets_1880/mine_shaft_rectified_norm.png',
-      mine_shaft_rot90: '/sprites/assets_1880/mine_shaft_rectified_rot90.png',
-      mine_shaft_rectified_norm: '/sprites/assets_1880/mine_shaft_rectified_norm.png',
-      mine_shaft_rectified_rot90: '/sprites/assets_1880/mine_shaft_rectified_rot90.png',
+      mine_shaft_norm: '/sprites/assets_1880/mine_shaft_rectified_norm.png?v=3',
+      mine_shaft_rot90: '/sprites/assets_1880/mine_shaft_rectified_rot90.png?v=3',
+      mine_shaft_rectified_norm: '/sprites/assets_1880/mine_shaft_rectified_norm.png?v=3',
+      mine_shaft_rectified_rot90: '/sprites/assets_1880/mine_shaft_rectified_rot90.png?v=3',
 
       // 2e. Wyręb Drewna 8x4 wiejski (4x2 miejski)
       woodcutter_8x4_norm: '/sprites/assets_1880/woodcutter_8x4_norm.png?v=2',
@@ -60,8 +62,8 @@ export function useIsometricAssets() {
       mill_rot90: '/sprites/assets_1880/mill_rot90.png',
 
       // 3b. Wiktoriański Tartak Parowy 1x2
-      sawmill_norm: '/sprites/assets_1880/sawmill_norm.png?v=solid3',
-      sawmill_rot90: '/sprites/assets_1880/sawmill_rot90.png?v=solid3',
+      sawmill_norm: '/sprites/assets_1880/sawmill_norm.png?v=solid4',
+      sawmill_rot90: '/sprites/assets_1880/sawmill_rot90.png?v=solid4',
 
       // 3c. Wiktoriańska Przędzalnia Parowa 1x2
       spinning_mill_norm: '/sprites/assets_1880/spinning_mill_norm.png?v=v5',
@@ -76,16 +78,16 @@ export function useIsometricAssets() {
       brewery_rot90: '/sprites/assets_1880/brewery_rot90.png?v=solid3',
 
       // 3f. Wiktoriańska Garbarnia Parowa 2x1
-      tannery_norm: '/sprites/assets_1880/tannery_norm.png?v=solid3',
-      tannery_rot90: '/sprites/assets_1880/tannery_rot90.png?v=solid3',
+      tannery_norm: '/sprites/assets_1880/tannery_norm.png?v=solid6',
+      tannery_rot90: '/sprites/assets_1880/tannery_rot90.png?v=solid6',
 
       // 3g. Wiktoriańska Manufaktura Szewska 1x1
       shoemaker_norm: '/sprites/assets_1880/shoemaker_norm.png?v=solid3',
       shoemaker_rot90: '/sprites/assets_1880/shoemaker_rot90.png?v=solid3',
 
       // 3h. Wiktoriańska Mleczarnia Miejska 2x1
-      dairy_norm: '/sprites/assets_1880/dairy_norm.png?v=solid3',
-      dairy_rot90: '/sprites/assets_1880/dairy_rot90.png?v=solid3',
+      dairy_norm: '/sprites/assets_1880/dairy_norm.png?v=solid5',
+      dairy_rot90: '/sprites/assets_1880/dairy_rot90.png?v=solid5',
 
       // 3i. Wiktoriańska Rzeźnia Miejska 2x1
       slaughterhouse_norm: '/sprites/assets_1880/slaughterhouse_norm.png?v=solid3',
@@ -96,34 +98,44 @@ export function useIsometricAssets() {
       butcher_rot90: '/sprites/assets_1880/butcher_rot90.png?v=solid3',
 
       // 3k. Wiktoriańska Fabryka Mebli 2x1
-      furniture_factory_norm: '/sprites/assets_1880/furniture_factory_norm.png?v=solid3',
-      furniture_factory_rot90: '/sprites/assets_1880/furniture_factory_rot90.png?v=solid3',
+      furniture_factory_norm: '/sprites/assets_1880/furniture_factory_norm.png?v=solid4',
+      furniture_factory_rot90: '/sprites/assets_1880/furniture_factory_rot90.png?v=solid4',
 
       // 3l. Huta 2x2 (zaślepka miejska)
       huta_norm: '/sprites/assets_1880/huta_norm.png?v=2',
       huta_rot90: '/sprites/assets_1880/huta_rot90.png?v=2',
 
       // 3m. Cementownia 2x1 i Cegielnia 2x1 (zaślepki miejskie)
-      cement_plant_norm: '/sprites/assets_1880/cement_plant_norm.png?v=1',
-      cement_plant_rot90: '/sprites/assets_1880/cement_plant_rot90.png?v=1',
-      brickworks_norm: '/sprites/assets_1880/brickworks_norm.png?v=1',
-      brickworks_rot90: '/sprites/assets_1880/brickworks_rot90.png?v=1',
+      cement_plant_norm: '/sprites/assets_1880/cement_plant_norm.png?v=3',
+      cement_plant_rot90: '/sprites/assets_1880/cement_plant_rot90.png?v=3',
+      brickworks_norm: '/sprites/assets_1880/brickworks_norm.png?v=5',
+      brickworks_rot90: '/sprites/assets_1880/brickworks_rot90.png?v=5',
       jeweler_norm: '/sprites/assets_1880/jeweler_norm.png?v=2',
       jeweler_rot90: '/sprites/assets_1880/jeweler_rot90.png?v=2',
-      factory_norm: '/sprites/assets_1880/factory_norm.png?v=1',
-      factory_rot90: '/sprites/assets_1880/factory_rot90.png?v=1',
-      rubber_plantation_norm: '/sprites/assets_1880/rubber_plantation_norm.png?v=7',
-      rubber_plantation_rot90: '/sprites/assets_1880/rubber_plantation_rot90.png?v=7',
+      factory_norm: '/sprites/assets_1880/factory_norm.png?v=3',
+      factory_rot90: '/sprites/assets_1880/factory_rot90.png?v=3',
+      factory_medium_norm: '/sprites/assets_1880/factory_medium_norm.png?v=1',
+      factory_medium_rot90: '/sprites/assets_1880/factory_medium_rot90.png?v=1',
+      factory_large_norm: '/sprites/assets_1880/factory_large_norm.png?v=5',
+      factory_large_rot90: '/sprites/assets_1880/factory_large_rot90.png?v=5',
+      rubber_plantation_norm: '/sprites/assets_1880/rubber_plantation_norm.png?v=8',
+      rubber_plantation_rot90: '/sprites/assets_1880/rubber_plantation_rot90.png?v=8',
+      rubber_field_norm: '/sprites/assets_1880/rubber_field_norm.png?v=3',
+      rubber_field_rot90: '/sprites/assets_1880/rubber_field_rot90.png?v=3',
       sugar_beet_farm_norm: '/sprites/assets_1880/sugar_beet_farm_norm.png?v=1',
       sugar_beet_farm_rot90: '/sprites/assets_1880/sugar_beet_farm_rot90.png?v=1',
-      sugar_refinery_norm: '/sprites/assets_1880/sugar_refinery_norm.png?v=1',
-      sugar_refinery_rot90: '/sprites/assets_1880/sugar_refinery_rot90.png?v=1',
-      tobacco_field_norm: '/sprites/assets_1880/tobacco_field_norm.png?v=1',
-      tobacco_field_rot90: '/sprites/assets_1880/tobacco_field_rot90.png?v=1',
-      cotton_plantation_norm: '/sprites/assets_1880/cotton_plantation_norm.png?v=1',
-      cotton_plantation_rot90: '/sprites/assets_1880/cotton_plantation_rot90.png?v=1',
-      watchmaker_norm: '/sprites/assets_1880/watchmaker_norm.png?v=2',
-      watchmaker_rot90: '/sprites/assets_1880/watchmaker_rot90.png?v=2',
+      sugar_refinery_norm: '/sprites/assets_1880/sugar_refinery_norm.png?v=2',
+      sugar_refinery_rot90: '/sprites/assets_1880/sugar_refinery_rot90.png?v=2',
+      tobacco_plantation_norm: '/sprites/assets_1880/tobacco_plantation_norm.png?v=1',
+      tobacco_plantation_rot90: '/sprites/assets_1880/tobacco_plantation_rot90.png?v=1',
+      tobacco_field_norm: '/sprites/assets_1880/tobacco_field_norm.png?v=2',
+      tobacco_field_rot90: '/sprites/assets_1880/tobacco_field_rot90.png?v=2',
+      cotton_plantation_norm: '/sprites/assets_1880/cotton_plantation_norm.png?v=8',
+      cotton_plantation_rot90: '/sprites/assets_1880/cotton_plantation_rot90.png?v=8',
+      cotton_field_norm: '/sprites/assets_1880/cotton_field_norm.png?v=3',
+      cotton_field_rot90: '/sprites/assets_1880/cotton_field_rot90.png?v=3',
+      watchmaker_norm: '/sprites/assets_1880/watchmaker_norm.png?v=3',
+      watchmaker_rot90: '/sprites/assets_1880/watchmaker_rot90.png?v=3',
       rolling_mill_norm: '/sprites/assets_1880/rolling_mill_norm.png?v=8',
       rolling_mill_rot90: '/sprites/assets_1880/rolling_mill_rot90.png?v=8',
       rolling_mill_objects_norm: '/sprites/assets_1880/rolling_mill_objects_norm.png?v=14',
@@ -158,6 +170,8 @@ export function useIsometricAssets() {
       // 6. Kamienica Robotnicza 1x2 / 2x1
       tenement_workers_norm: '/sprites/assets_1880/tenement_workers_norm.png',
       tenement_workers_rot90: '/sprites/assets_1880/tenement_workers_rot90.png',
+      slums_east_end_norm: '/sprites/assets_1880/slums_east_end_norm.png?v=1',
+      slums_east_end_rot90: '/sprites/assets_1880/slums_east_end_rot90.png?v=1',
 
       // 7. Kamienica Mieszczańska 1x2
       tenement_middle_norm: '/sprites/assets_1880/tenement_middle_norm.png?v=2',
@@ -196,8 +210,8 @@ export function useIsometricAssets() {
       cathedral_rot90: '/sprites/assets_1880/cathedral_rot90.png?v=6',
       city_theatre_norm: '/sprites/assets_1880/city_theatre_norm.png?v=3',
       city_theatre_rot90: '/sprites/assets_1880/city_theatre_rot90.png?v=3',
-      pumping_station_norm: '/sprites/assets_1880/pumping_station_norm.png?v=3',
-      pumping_station_rot90: '/sprites/assets_1880/pumping_station_rot90.png?v=3',
+      pumping_station_norm: '/sprites/assets_1880/pumping_station_norm.png?v=4',
+      pumping_station_rot90: '/sprites/assets_1880/pumping_station_rot90.png?v=4',
       police_station_norm: '/sprites/assets_1880/police_station_norm.png?v=5',
       police_station_rot90: '/sprites/assets_1880/police_station_rot90.png?v=5',
       fire_station_norm: '/sprites/assets_1880/fire_station_norm.png?v=3',
@@ -212,10 +226,20 @@ export function useIsometricAssets() {
       public_library_rot90: '/sprites/assets_1880/public_library_rot90.png?v=1',
       public_baths_norm: '/sprites/assets_1880/public_baths_norm.png?v=1',
       public_baths_rot90: '/sprites/assets_1880/public_baths_rot90.png?v=1',
+      rectory_monastery_norm: '/sprites/assets_1880/rectory_monastery_norm.png?v=1',
+      rectory_monastery_rot90: '/sprites/assets_1880/rectory_monastery_rot90.png?v=1',
 
       // 10. Park z Dębem 2x2
       oak_norm: '/sprites/assets_1880/oak_norm.png',
       oak_rot90: '/sprites/assets_1880/oak_rot90.png',
+      park_fountain_norm: '/sprites/assets_1880/park_fountain_norm.png?v=2',
+      park_fountain_rot90: '/sprites/assets_1880/park_fountain_rot90.png?v=2',
+      park_gazebo_norm: '/sprites/assets_1880/park_gazebo_norm.png?v=2',
+      park_gazebo_rot90: '/sprites/assets_1880/park_gazebo_rot90.png?v=2',
+      park_lawn_norm: '/sprites/assets_1880/park_lawn_norm.png?v=1',
+      park_lawn_rot90: '/sprites/assets_1880/park_lawn_rot90.png?v=1',
+      park_nelson_norm: '/sprites/assets_1880/park_nelson_norm.png?v=1',
+      park_nelson_rot90: '/sprites/assets_1880/park_nelson_rot90.png?v=1',
 
       // 11. Kafelki terenu i 3 rodzaje dróg
       tile_grass: '/sprites/assets_1880/tile_grass.png',

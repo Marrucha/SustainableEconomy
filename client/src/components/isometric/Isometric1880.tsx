@@ -49,6 +49,7 @@ export const Isometric1880: React.FC = () => {
   const [buildRotation, setBuildRotation] = useState<0 | 90>(0);
   const [hoverTile, setHoverTile] = useState<{ x: number; y: number } | null>(null);
   const [hoverCursorPos, setHoverCursorPos] = useState<{ x: number; y: number } | null>(null);
+  const [showCoords, setShowCoords] = useState<boolean>(false);
   const [gold, setGold] = useState<number>(() => loadPersistedState('gold', 350000));
   const [inspectingBuilding, setInspectingBuilding] = useState<PlacedBuilding | null>(null);
   const [inspectingTerrain, setInspectingTerrain] = useState<{ x: number; y: number } | null>(null);
@@ -125,8 +126,8 @@ export const Isometric1880: React.FC = () => {
       const canvasWidth = canvas.parentElement?.clientWidth ? canvas.parentElement.clientWidth * dpr : 1200;
       const canvasHeight = canvas.parentElement?.clientHeight ? canvas.parentElement.clientHeight * dpr : 800;
 
-      canvas.width = canvasWidth;
-      canvas.height = canvasHeight;
+      if (canvas.width !== canvasWidth) canvas.width = canvasWidth;
+      if (canvas.height !== canvasHeight) canvas.height = canvasHeight;
 
       let mouseWorldPos: { x: number; y: number } | null = null;
       if (mousePosRef.current && canvas.parentElement) {
@@ -163,6 +164,7 @@ export const Isometric1880: React.FC = () => {
         buildingsState: buildingsStateRef.current,
         clockDate: clockDateRef.current,
         mouseWorldPos,
+        showCoords,
       });
 
       animFrameRef.current = requestAnimationFrame(render);
@@ -185,6 +187,7 @@ export const Isometric1880: React.FC = () => {
     rebuildTarget,
     currentMap,
     activeGeometry,
+    showCoords,
   ]);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
@@ -529,6 +532,8 @@ export const Isometric1880: React.FC = () => {
           clock={gameClock}
           onOpenAdmin={() => setIsAdminOpen(true)}
           onOpenSaveLoad={() => setIsSaveLoadOpen(true)}
+          showCoords={showCoords}
+          onToggleCoords={() => setShowCoords((v) => !v)}
         />
       </div>
       {isDemolishMode && (

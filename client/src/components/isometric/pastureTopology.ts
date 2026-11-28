@@ -4,7 +4,7 @@ import type { PlacedBuilding } from './types';
  * Sprawdza czy dany identyfikator budynku to pastwisko dowolnego typu.
  */
 export function isPasture(typeId: string): boolean {
-  return typeId === 'pasture_cattle' || typeId === 'pasture_sheep';
+  return typeId === 'pasture_cattle' || typeId === 'pasture_sheep' || typeId === 'pasture_horses';
 }
 
 /**
@@ -54,6 +54,48 @@ export function isHopField(typeId: string): boolean {
  */
 export function isHopFarm(typeId: string): boolean {
   return typeId === 'hop_farm';
+}
+
+/**
+ * Sprawdza czy dany identyfikator budynku to pole kauczuku (expansion).
+ */
+export function isRubberField(typeId: string): boolean {
+  return typeId === 'rubber_field';
+}
+
+/**
+ * Sprawdza czy dany budynek to plantacja kauczuku.
+ */
+export function isRubberPlantation(typeId: string): boolean {
+  return typeId === 'rubber_plantation';
+}
+
+/**
+ * Sprawdza czy dany identyfikator budynku to pole bawełny (expansion).
+ */
+export function isCottonField(typeId: string): boolean {
+  return typeId === 'cotton_field';
+}
+
+/**
+ * Sprawdza czy dany budynek to plantacja bawełny.
+ */
+export function isCottonPlantation(typeId: string): boolean {
+  return typeId === 'cotton_plantation';
+}
+
+/**
+ * Sprawdza czy dany identyfikator budynku to pole tytoniu (expansion).
+ */
+export function isTobaccoField(typeId: string): boolean {
+  return typeId === 'tobacco_field';
+}
+
+/**
+ * Sprawdza czy dany budynek to plantacja tytoniu.
+ */
+export function isTobaccoPlantation(typeId: string): boolean {
+  return typeId === 'tobacco_plantation';
 }
 
 export interface GridRect {
@@ -155,6 +197,63 @@ export function canPlaceHopField(
 
   return placedBuildings.some((b) => {
     if (isHopFarm(b.typeId) || isHopField(b.typeId)) {
+      return doRectanglesShareEdge(newRect, b);
+    }
+    return false;
+  });
+}
+
+/**
+ * Sprawdza, czy pole kauczuku (rubber_field) przylega krawędzią do plantacji kauczuku lub innego pola kauczuku.
+ */
+export function canPlaceRubberField(
+  coord: { x: number; y: number },
+  sizeX: number,
+  sizeY: number,
+  placedBuildings: PlacedBuilding[]
+): boolean {
+  const newRect: GridRect = { x: coord.x, y: coord.y, sizeX, sizeY };
+
+  return placedBuildings.some((b) => {
+    if (isRubberPlantation(b.typeId) || isRubberField(b.typeId)) {
+      return doRectanglesShareEdge(newRect, b);
+    }
+    return false;
+  });
+}
+
+/**
+ * Sprawdza, czy pole bawełny (cotton_field) przylega krawędzią do plantacji bawełny lub innego pola bawełny.
+ */
+export function canPlaceCottonField(
+  coord: { x: number; y: number },
+  sizeX: number,
+  sizeY: number,
+  placedBuildings: PlacedBuilding[]
+): boolean {
+  const newRect: GridRect = { x: coord.x, y: coord.y, sizeX, sizeY };
+
+  return placedBuildings.some((b) => {
+    if (isCottonPlantation(b.typeId) || isCottonField(b.typeId)) {
+      return doRectanglesShareEdge(newRect, b);
+    }
+    return false;
+  });
+}
+
+/**
+ * Sprawdza, czy pole tytoniu (tobacco_field) przylega krawędzią do plantacji tytoniu lub innego pola tytoniu.
+ */
+export function canPlaceTobaccoField(
+  coord: { x: number; y: number },
+  sizeX: number,
+  sizeY: number,
+  placedBuildings: PlacedBuilding[]
+): boolean {
+  const newRect: GridRect = { x: coord.x, y: coord.y, sizeX, sizeY };
+
+  return placedBuildings.some((b) => {
+    if (isTobaccoPlantation(b.typeId) || isTobaccoField(b.typeId)) {
       return doRectanglesShareEdge(newRect, b);
     }
     return false;

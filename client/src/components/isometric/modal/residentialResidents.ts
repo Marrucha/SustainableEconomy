@@ -251,6 +251,9 @@ export function getCityHousingPools(
     for (const src of crewSources) {
       if (!Array.isArray(src.list)) continue;
       for (const m of src.list) {
+        if (b.typeId === 'cathedral' && (m.role === 'priest' || m.role === 'nun')) {
+          continue;
+        }
         const prof = m.profession || m.role || 'worker';
         pushPerson(
           m.id,
@@ -373,6 +376,35 @@ export function getTenantsForBuilding(
   allWorldBuildings: PlacedBuilding[],
   buildingsState: Record<string, BuildingState>
 ): { tenants: ResidentialTenant[]; capacity: number; totalPersons: number; classLabel: string } {
+  if (targetBuilding.typeId === 'rectory_monastery') {
+    const tenants: ResidentialTenant[] = [];
+    for (const b of allWorldBuildings) {
+      if (b.typeId !== 'cathedral') continue;
+      const wp = b.name || 'Katedra';
+      const crew = createDefaultCathedralCrew(b.id);
+      for (const m of crew) {
+        if (m.role !== 'priest' && m.role !== 'nun') continue;
+        tenants.push({
+          id: m.id,
+          fullName: m.name,
+          roleLabel: ROLE_LABELS_PL[m.role] || m.role,
+          workplaceName: wp,
+          hasSpouse: false,
+          childrenCount: 0,
+          parentsCount: 0,
+          totalHouseholdPersons: 1,
+          familySummary: 'Brak rodziny',
+        });
+      }
+    }
+    return {
+      tenants,
+      capacity: Math.max(8, tenants.length),
+      totalPersons: tenants.length,
+      classLabel: 'Duchowieństwo i Zakon (Plebania i Klasztor)',
+    };
+  }
+
   const pools = getCityHousingPools(allWorldBuildings, buildingsState);
 
   const buildingClass: HousingClass =

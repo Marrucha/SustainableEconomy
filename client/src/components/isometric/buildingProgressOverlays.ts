@@ -180,5 +180,72 @@ export function renderBuildingProgressOverlays(p: ProgressOverlaysParams) {
         clockDate,
       });
     }
+    // 8. Mały napis z nazwą nad każdym budynkiem
+    if (
+      !bldg.typeId.startsWith('road') &&
+      bldg.typeId !== 'railway_track' &&
+      bldg.typeId !== 'oak'
+    ) {
+      const catItem = CATALOG.find((c) => c.typeId === bldg.typeId);
+      const label = buildingsState?.[bldg.id]?.enterpriseName || bldg.name || catItem?.name;
+      if (label) {
+        const currentPlotWidth = (bldg.sizeX + bldg.sizeY) * (tileW / 2);
+        const baseW = catItem?.baseWidth || 1000;
+        const scale = currentPlotWidth / baseW;
+        const bottomY = (bldg.x + bldg.sizeX + (bldg.y + bldg.sizeY)) * (tileH / 2);
+        const drawY = bottomY - (catItem?.anchorNormY || 750) * scale;
+        const topPlotY = (bldg.x + bldg.y) * (tileH / 2);
+        const centerX = (bldg.x + bldg.sizeX / 2 - (bldg.y + bldg.sizeY / 2)) * (tileW / 2);
+        const labelY =
+          bldg.typeId === 'marketplace'
+            ? topPlotY - 14
+            : topPlotY - Math.min(42, Math.max(12, (topPlotY - drawY) * 0.45));
+
+        ctx.save();
+        ctx.font = '600 10px sans-serif';
+        const textW = ctx.measureText(label).width;
+        const padX = 6;
+        const boxW = textW + padX * 2;
+        const boxH = 16;
+        const boxX = centerX - boxW / 2;
+        const boxY = labelY - boxH / 2;
+
+        // Szklana, półprzezroczysta etykieta (glassmorphism)
+        const glassGrad = ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxH);
+        glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+        glassGrad.addColorStop(0.5, 'rgba(30, 41, 59, 0.28)');
+        glassGrad.addColorStop(1, 'rgba(15, 23, 42, 0.34)');
+
+        ctx.fillStyle = glassGrad;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 5);
+        ctx.fill();
+
+        // Górny refleks szkła
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.fillRect(boxX, boxY, boxW, boxH * 0.45);
+        ctx.restore();
+
+        // Szklana obwódka
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 5);
+        ctx.stroke();
+
+        // Czytelny tekst z subtelnym cieniem
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+        ctx.shadowBlur = 3;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 1;
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, centerX, labelY + 0.5);
+        ctx.restore();
+      }
+    }
   });
 }

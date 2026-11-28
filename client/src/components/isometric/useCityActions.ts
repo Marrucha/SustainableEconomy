@@ -14,6 +14,12 @@ import {
   canPlaceFlaxField,
   isHopField,
   canPlaceHopField,
+  isRubberField,
+  canPlaceRubberField,
+  isCottonField,
+  canPlaceCottonField,
+  isTobaccoField,
+  canPlaceTobaccoField,
   isBuildingAdjacentToRoad,
   canDemolishBuildingWithPastureRules,
 } from './pastureTopology';
@@ -127,6 +133,15 @@ export function useCityActions(p: UseCityActionsParams) {
     if (isHopField(item.typeId) && !canPlaceHopField(coord, curSizeX, curSizeY, placedBuildings)) {
       return false;
     }
+    if (isRubberField(item.typeId) && !canPlaceRubberField(coord, curSizeX, curSizeY, placedBuildings)) {
+      return false;
+    }
+    if (isCottonField(item.typeId) && !canPlaceCottonField(coord, curSizeX, curSizeY, placedBuildings)) {
+      return false;
+    }
+    if (isTobaccoField(item.typeId) && !canPlaceTobaccoField(coord, curSizeX, curSizeY, placedBuildings)) {
+      return false;
+    }
 
     // 2b. Zakaz stykania się różnych typów budynków mieszkalnych (min. 1 kratka odstępu)
     if (
@@ -148,12 +163,16 @@ export function useCityActions(p: UseCityActionsParams) {
       isPasture(item.typeId) ||
       isWheatField(item.typeId) ||
       isFlaxField(item.typeId) ||
-      isHopField(item.typeId);
+      isHopField(item.typeId) ||
+      isRubberField(item.typeId) ||
+      isCottonField(item.typeId) ||
+      isTobaccoField(item.typeId);
     const isRoadExempt =
       isRoadItem ||
       isAgriculturalModule ||
       item.typeId === 'city_miniature' ||
-      item.typeId === 'oak';
+      item.typeId === 'oak' ||
+      item.typeId.startsWith('park_');
     if (!isRoadExempt && !isBuildingAdjacentToRoad(coord, curSizeX, curSizeY, terrainTiles)) {
       return false;
     }

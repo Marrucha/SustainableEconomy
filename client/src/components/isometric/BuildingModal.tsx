@@ -92,7 +92,8 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
   const isLivestock =
     building.typeId === 'livestock_farm' ||
     building.typeId === 'pasture_cattle' ||
-    building.typeId === 'pasture_sheep';
+    building.typeId === 'pasture_sheep' ||
+    building.typeId === 'pasture_horses';
   const isMine = building.typeId.startsWith('mine_');
   const isWoodcutter = building.typeId === 'woodcutter';
   const isMill = building.typeId === 'mill';
@@ -101,11 +102,12 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
   const isUniversity = building.typeId === 'university';
   const isTradeSchool = building.typeId === 'trade_school';
   const isCathedral = building.typeId === 'cathedral';
-  const isResidential = building.typeId.startsWith('tenement');
+  const isRectoryMonastery = building.typeId === 'rectory_monastery';
+  const isResidential = building.typeId.startsWith('tenement') || isRectoryMonastery;
   const isTownHall = building.typeId === 'town_hall';
   const isMarketplace = building.typeId === 'marketplace';
   const isTradeShip = building.typeId === 'trade_ship';
-  const isPark = building.typeId === 'oak';
+  const isPark = building.typeId === 'oak' || building.typeId === 'park_fountain' || building.typeId === 'park_gazebo' || building.typeId === 'park_lawn' || building.typeId === 'park_nelson';
   const isBusiness = isFarm || isFlax || isHop || isOrchard || isLivestock || isMine || isWoodcutter || isMill || isBakery || (!isWheatField && !isResidential && !isTownHall && !isMarketplace && !isTradeShip && !isPark);
 
   const validation = canDemolishBuildingWithPastureRules(building, placedBuildings);

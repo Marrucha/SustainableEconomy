@@ -370,14 +370,28 @@ export function expandCityTerrainSide(
   const rowsToAdd = prevRowHasRoad ? 3 : 4;
   const newGridSizeY = gridSizeY + rowsToAdd;
   const nextTerrain = { ...terrainTiles };
+  const nextOrientations = { ...roadOrientations };
+  const nextRoadTypes = { ...roadTypes };
 
   for (let y = gridSizeY; y < newGridSizeY; y++) {
     for (let x = 0; x < gridSizeX; x++) {
-      const isExtendedRoad = x >= 3 && terrainTiles[`${x},${gridSizeY - 1}`] === 'road';
+      const prevKey = `${x},${gridSizeY - 1}`;
+      const isExtendedRoad = x >= 3 && terrainTiles[prevKey] === 'road';
       if (x === 0 || x === 1) nextTerrain[`${x},${y}`] = 'water';
       else if (x === 2) nextTerrain[`${x},${y}`] = 'quay';
-      else if (isExtendedRoad || (!prevRowHasRoad && y === gridSizeY && x >= 3)) {
+      else if (x === 13) {
+        // Przedłużenie linii kolejowej w kierunku południowo-zachodnim (na wprost od 13,23)
         nextTerrain[`${x},${y}`] = 'road';
+        nextRoadTypes[`${x},${y}`] = 'railway';
+        nextOrientations[`${x},${y}`] = 0;
+      } else if (isExtendedRoad || (!prevRowHasRoad && y === gridSizeY && x >= 3)) {
+        nextTerrain[`${x},${y}`] = 'road';
+        if (isExtendedRoad && roadTypes[prevKey]) {
+          nextRoadTypes[`${x},${y}`] = roadTypes[prevKey];
+        }
+        if (isExtendedRoad && roadOrientations[prevKey] !== undefined) {
+          nextOrientations[`${x},${y}`] = roadOrientations[prevKey];
+        }
       } else nextTerrain[`${x},${y}`] = 'grass';
     }
   }
@@ -387,8 +401,8 @@ export function expandCityTerrainSide(
     gridSizeY: newGridSizeY,
     terrainTiles: nextTerrain,
     placedBuildings,
-    roadOrientations,
-    roadTypes,
+    roadOrientations: nextOrientations,
+    roadTypes: nextRoadTypes,
     spawnHint: { x: 3, y: prevRowHasRoad ? gridSizeY : gridSizeY + 1 },
   };
 }

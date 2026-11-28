@@ -32,6 +32,7 @@ export interface RenderParams {
   buildingsState?: Record<string, BuildingState>;
   clockDate?: GameDate;
   mouseWorldPos?: { x: number; y: number } | null;
+  showCoords?: boolean;
 }
 
 export function renderIsometricScene(p: RenderParams) {
@@ -61,8 +62,9 @@ export function renderIsometricScene(p: RenderParams) {
   }
   const sortedTiles = allTiles.sort((a, b) => a.x + a.y - (b.x + b.y));
 
-  const canvasH = p.ctx.canvas.height / (p.dpr || 1);
-  const transX = canvasWidth / (2 * dpr * zoom) + pan.x;
+  const cssW = canvasWidth / (dpr || 1);
+  const canvasH = p.ctx.canvas.height / (dpr || 1);
+  const transX = cssW / (2 * zoom) + pan.x;
   const transY = 60 + pan.y;
 
   sortedTiles.forEach((tile) => {
@@ -72,7 +74,7 @@ export function renderIsometricScene(p: RenderParams) {
     const pixelX = (topX + transX) * zoom;
     const pixelY = (topY + transY) * zoom;
     const margin = tileW * zoom * 1.5;
-    if (pixelX < -margin || pixelX > canvasWidth + margin || pixelY < -margin || pixelY > canvasH + margin) {
+    if (pixelX < -margin || pixelX > cssW + margin || pixelY < -margin || pixelY > canvasH + margin) {
       return;
     }
 
@@ -473,6 +475,35 @@ export function renderIsometricScene(p: RenderParams) {
     ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 2.5;
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // 7. Robocza nakładka współrzędnych (x,y) na każdym polu mapy (szybki fillText bez kosztownego strokeText)
+  if (p.showCoords && tileW * zoom >= 34) {
+    const waterDrop = tileH * 0.14;
+    const fontSize = Math.max(9, Math.round(tileH * 0.15));
+    ctx.save();
+    ctx.font = `bold ${fontSize}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    sortedTiles.forEach((tile) => {
+      const { x: topX, y: topY } = tileToScreen(tile.x, tile.y, tileW, tileH);
+      const pixelX = (topX + transX) * zoom;
+      const pixelY = (topY + transY) * zoom;
+      const margin = tileW * zoom * 1.5;
+      if (pixelX < -margin || pixelX > cssW + margin || pixelY < -margin || pixelY > canvasH + margin) {
+        return;
+      }
+      const offsetY = tile.type === 'water' ? waterDrop : 0;
+      const cx = topX;
+      const cy = topY + tileH / 2 + offsetY;
+      const label = `${tile.x},${tile.y}`;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.fillText(label, cx + 1, cy + 1);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(label, cx, cy);
+    });
     ctx.restore();
   }
 

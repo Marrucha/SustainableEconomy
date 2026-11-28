@@ -37,11 +37,18 @@ export function useWorldMaps() {
       gridSizeX: CITY_GEOMETRY.gridSizeX,
       gridSizeY: CITY_GEOMETRY.gridSizeY,
       terrainTiles: createInitialCityTerrain(),
-      roadOrientations: {},
-      roadTypes: {},
+      roadOrientations: { '13,23': 0 },
+      roadTypes: { '13,23': 'railway' },
       placedBuildings: INITIAL_CITY_BUILDINGS,
     });
     const nextTerrain = { ...loaded.terrainTiles };
+    const nextRoadOrientations = { ...loaded.roadOrientations };
+    const nextRoadTypes = { ...loaded.roadTypes };
+    if (nextTerrain['13,23'] !== 'road' || !nextRoadTypes['13,23']) {
+      nextTerrain['13,23'] = 'road';
+      nextRoadTypes['13,23'] = 'railway';
+      nextRoadOrientations['13,23'] = 0;
+    }
     for (const key of ['8,9', '9,9', '10,9', '7,6', '7,7', '7,8']) {
       if (nextTerrain[key] === 'grass') nextTerrain[key] = 'road';
     }
@@ -63,14 +70,31 @@ export function useWorldMaps() {
       if (b.id === 'trade_ship_init' && (b.sizeX !== 2 || b.sizeY !== 5)) {
         return { ...b, sizeX: 2, sizeY: 5 };
       }
+      if (b.id === 'park_init' && b.x === 11 && b.y === 8 && b.typeId !== 'park_nelson') {
+        return { ...b, typeId: 'park_nelson', name: 'Pomnik Nelsona', cost: 2800 };
+      }
+      if (b.id === 'park_init_11_7' && b.x === 11 && b.y === 7 && b.typeId !== 'oak') {
+        return { ...b, typeId: 'oak', name: 'Park z Dębem', cost: 1500 };
+      }
       return b;
     });
     const hasShip = migratedBuildings.some((b) => b.typeId === 'trade_ship');
-    if (hasShip) return { ...loaded, terrainTiles: nextTerrain, placedBuildings: migratedBuildings };
-    const ship = INITIAL_CITY_BUILDINGS.find((b) => b.typeId === 'trade_ship');
-    return ship
-      ? { ...loaded, terrainTiles: nextTerrain, placedBuildings: [ship, ...migratedBuildings] }
-      : { ...loaded, terrainTiles: nextTerrain, placedBuildings: migratedBuildings };
+    const hasRectory = migratedBuildings.some((b) => b.typeId === 'rectory_monastery');
+    let finalBuildings = migratedBuildings;
+    if (!hasShip) {
+      const ship = INITIAL_CITY_BUILDINGS.find((b) => b.typeId === 'trade_ship');
+      if (ship) finalBuildings = [ship, ...finalBuildings];
+    }
+    if (!hasRectory) {
+      const rectory = INITIAL_CITY_BUILDINGS.find((b) => b.typeId === 'rectory_monastery');
+      if (rectory) finalBuildings = [...finalBuildings, rectory];
+    }
+    for (const park of INITIAL_CITY_BUILDINGS.filter((b) => b.id.startsWith('park_init_'))) {
+      if (!finalBuildings.some((b) => b.id === park.id || (b.x <= park.x && park.x < b.x + b.sizeX && b.y <= park.y && park.y < b.y + b.sizeY))) {
+        finalBuildings = [...finalBuildings, park];
+      }
+    }
+    return { ...loaded, terrainTiles: nextTerrain, roadOrientations: nextRoadOrientations, roadTypes: nextRoadTypes, placedBuildings: finalBuildings };
   });
 
   // Stan mapy wiejskiej (z usunięciem przestarzałej mniejszej plantacji kauczuku 4x4 z dawnych zapisów)
@@ -86,7 +110,9 @@ export function useWorldMaps() {
     return {
       ...loaded,
       placedBuildings: loaded.placedBuildings.filter(
-        (b) => !(b.typeId === 'rubber_plantation' && (b.sizeX < 6 || b.sizeY < 6))
+        (b) =>
+          !(b.typeId === 'rubber_plantation' && (b.sizeX < 6 || b.sizeY < 6)) &&
+          !(b.typeId === 'cotton_plantation' && (b.sizeX < 6 || b.sizeY < 8))
       ),
     };
   });
