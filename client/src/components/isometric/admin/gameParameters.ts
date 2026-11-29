@@ -25,17 +25,34 @@ export interface GameParametersConfig {
   deceasedRemovalMonths: number;
   horseDailyVitalityLossNoFeedPercent: number;
 
-  // Domyślne pojemności magazynowe i nawożenie
+  // Domyślne pojemności magazynowe, areały i koszty farmy
   manurePenCapacityKg: number;
   grainSiloBaseCapacityKg: number;
   strawStackBaseCapacityKg: number;
   manureBinBaseCapacityKg: number;
   manurePerHa100Kg: number;
   farmBaseHectares: number;
+  plantationBaseHectares: number;
+  farmSeedCostMarketGbp: number;
+  farmIrrigationCostPerHaGbp: number;
+  farmGrainMonthlyQualityLossPercent: number;
+  rubberToolsPerHaYear: number;
+  rubberToolUnitPriceGbp: number;
 
-  // Młyn Parowy i Piekarnia Rzemieślnicza
+  // Młyn, Piekarnia, Skup i Handel
   millBaseDailyGrainKg: number;
   bakeryBaseDailyFlourKg: number;
+  ruralDepotCommissionPercent: number;
+  tradeShipImportMarkupPercent: number;
+  workersPerTenement: number;
+  managersPerMiddleTenement: number;
+  elitePerVilla: number;
+
+  // Podatki od budynków i zysków
+  taxWeeklyBuildingGbp: number;
+  taxWeeklyFieldGbp: number;
+  taxProfitPercent: number;
+  taxAgricultureProfitPercent: number;
 }
 
 export const DEFAULT_GAME_PARAMETERS: GameParametersConfig = {
@@ -55,7 +72,7 @@ export const DEFAULT_GAME_PARAMETERS: GameParametersConfig = {
   horseMaturityYears: 3,
   cattleMaturityMonths: 24,
   sheepMaturityMonths: 15,
-  horseMaxAgeYears: 15,
+  horseMaxAgeYears: 20,
   cattleMaxAgeYears: 12,
   sheepMaxAgeYears: 10,
   foalMonthlyMortalityPercent: 2,
@@ -66,12 +83,28 @@ export const DEFAULT_GAME_PARAMETERS: GameParametersConfig = {
   manurePenCapacityKg: 1000,
   grainSiloBaseCapacityKg: 50000,
   strawStackBaseCapacityKg: 20000,
-  manureBinBaseCapacityKg: 100000,
+  manureBinBaseCapacityKg: 200000,
   manurePerHa100Kg: 10000,
-  farmBaseHectares: 10,
+  farmBaseHectares: 5,
+  plantationBaseHectares: 2,
+  farmSeedCostMarketGbp: 22,
+  farmIrrigationCostPerHaGbp: 8,
+  farmGrainMonthlyQualityLossPercent: 1,
+  rubberToolsPerHaYear: 10,
+  rubberToolUnitPriceGbp: 12,
 
   millBaseDailyGrainKg: 2500,
   bakeryBaseDailyFlourKg: 120,
+  ruralDepotCommissionPercent: 5,
+  tradeShipImportMarkupPercent: 10,
+  workersPerTenement: 20,
+  managersPerMiddleTenement: 10,
+  elitePerVilla: 4,
+
+  taxWeeklyBuildingGbp: 10,
+  taxWeeklyFieldGbp: 5,
+  taxProfitPercent: 10,
+  taxAgricultureProfitPercent: 10,
 };
 
 const STORAGE_KEY = 'sustainable_economy_admin_params_v2';

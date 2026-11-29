@@ -1,6 +1,9 @@
 import type { PlacedBuilding, BuildingState } from '../types';
 import type { MapType } from '../mapConfig';
-import { canWorkerHandleStage, getStageAssignedWorkerIds } from './farmGridTypes';
+import {
+  RURAL_DEPOT_PRODUCER_TYPES,
+  getRuralDepotAvailabilityForBuilding,
+} from './ruralDepotGoods';
 
 export interface WorldSupplierBuilding extends PlacedBuilding {
   mapType?: MapType;
@@ -8,6 +11,37 @@ export interface WorldSupplierBuilding extends PlacedBuilding {
 
 export const CURRENT_PLAYER_NAME = 'JOHN BIG';
 export const DEFAULT_CITY_NAME = 'Londyn';
+export const COMPANY_PROFILE_STORAGE_KEY = 'sustainable_economy_company_profile_v1';
+
+export function getCurrentCompanyLogo(): string {
+  try {
+    const raw = localStorage.getItem(COMPANY_PROFILE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { logoIcon?: string };
+      if (parsed?.logoIcon && parsed.logoIcon.trim()) {
+        return parsed.logoIcon.trim();
+      }
+    }
+  } catch {
+    // ignore storage parse error
+  }
+  return '🏛️';
+}
+
+export function getCurrentCompanyName(): string {
+  try {
+    const raw = localStorage.getItem(COMPANY_PROFILE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { companyName?: string };
+      if (parsed?.companyName && parsed.companyName.trim()) {
+        return parsed.companyName.trim();
+      }
+    }
+  } catch {
+    // ignore storage parse error
+  }
+  return CURRENT_PLAYER_NAME;
+}
 
 function resolveNormalizedFarmDisplayName(
   b: { id?: string; name: string },
@@ -42,7 +76,7 @@ export function formatSupplierOrderLabel(
   buildingsState?: Record<string, BuildingState>,
   allBuildings?: Array<{ id?: string; name: string }>
 ): string {
-  const player = b.playerName || CURRENT_PLAYER_NAME;
+  const player = b.playerName || getCurrentCompanyName();
   const city = b.cityName || DEFAULT_CITY_NAME;
   let displayName = resolveNormalizedFarmDisplayName(b, buildingsState);
 
@@ -136,9 +170,9 @@ export const INDUSTRY_SUPPLY_RULES: Record<string, IndustrySupplyRule> = {
     emptyHint: 'Brak gospodarstw hodowlanych na rynku.',
   },
   butcher: {
-    requiredGoodsLabel: 'Mięso wołowe (Rzeźnia) i sól (Kopalnia)',
-    allowedProducerTypeIds: ['slaughterhouse', 'mine_shaft'],
-    emptyHint: 'Brak rzeźni miejskiej lub kopalni (sól) na rynku.',
+    requiredGoodsLabel: 'Mięso wołowe (Rzeźnia) i sól (Kopalnia Soli)',
+    allowedProducerTypeIds: ['slaughterhouse', 'salt_mine', 'mine_shaft'],
+    emptyHint: 'Brak rzeźni miejskiej lub kopalni soli na rynku.',
   },
   furniture_factory: {
     requiredGoodsLabel: 'Deski (Tartak), Skóra (Garbarnia), Materiał, Ebonit (Fabryka), Drut (Walcownia)',
@@ -146,19 +180,19 @@ export const INDUSTRY_SUPPLY_RULES: Record<string, IndustrySupplyRule> = {
     emptyHint: 'Brak tartaku, garbarni, fabryki włókienniczej, fabryki lub walcowni na rynku.',
   },
   huta: {
-    requiredGoodsLabel: 'Węgiel, rudy, piasek i glina (Kopalnia) oraz Soda (Fabryka - szkło)',
-    allowedProducerTypeIds: ['mine_shaft', 'factory'],
-    emptyHint: 'Brak kopalni głębinowej lub fabryki (soda do szkła) na rynku.',
+    requiredGoodsLabel: 'Węgiel, rudy (Kopalnia), Złoto (Kopalnia Złota), Piasek (Piaskarnia), Glina (Kopalnia Gliny) oraz Soda (Fabryka - szkło)',
+    allowedProducerTypeIds: ['mine_shaft', 'gold_mine', 'sand_pit', 'clay_pit', 'factory'],
+    emptyHint: 'Brak kopalni głębinowej, dedykowanych kopalni surowców lub fabryki (soda do szkła) na rynku.',
   },
   cement_plant: {
-    requiredGoodsLabel: 'Minerały i glina',
-    allowedProducerTypeIds: ['mine_shaft'],
-    emptyHint: 'Brak kopalni głębinowej na rynku.',
+    requiredGoodsLabel: 'Minerały (Kopalnia) i glina (Kopalnia Gliny)',
+    allowedProducerTypeIds: ['mine_shaft', 'clay_pit'],
+    emptyHint: 'Brak kopalni głębinowej lub kopalni gliny na rynku.',
   },
   brickworks: {
-    requiredGoodsLabel: 'Glina i węgiel',
-    allowedProducerTypeIds: ['mine_shaft'],
-    emptyHint: 'Brak kopalni głębinowej na rynku.',
+    requiredGoodsLabel: 'Glina (Kopalnia Gliny) i węgiel (Kopalnia)',
+    allowedProducerTypeIds: ['clay_pit', 'mine_shaft'],
+    emptyHint: 'Brak kopalni gliny lub kopalni głębinowej na rynku.',
   },
   jeweler: {
     requiredGoodsLabel: 'Złoto (Huta) i Minerały (Kopalnia)',
@@ -166,8 +200,8 @@ export const INDUSTRY_SUPPLY_RULES: Record<string, IndustrySupplyRule> = {
     emptyHint: 'Brak Huty (złoto) lub Kopalni (minerały) na rynku.',
   },
   factory: {
-    requiredGoodsLabel: 'Kauczuk, Tytoń, Bawełna, Len, Huta, Walcownia, Drewno, Rzeźnia, Kopalnia, Fabryka',
-    allowedProducerTypeIds: ['rubber_plantation', 'tobacco_field', 'cotton_plantation', 'flax_farm', 'huta', 'rolling_mill', 'sawmill', 'woodcutter', 'slaughterhouse', 'butcher', 'mine_shaft', 'factory'],
+    requiredGoodsLabel: 'Kauczuk, Tytoń, Bawełna, Len, Huta, Walcownia, Drewno, Rzeźnia, Kopalnie, Fabryka',
+    allowedProducerTypeIds: ['rubber_plantation', 'tobacco_field', 'cotton_plantation', 'flax_farm', 'huta', 'rolling_mill', 'sawmill', 'woodcutter', 'slaughterhouse', 'butcher', 'mine_shaft', 'clay_pit', 'salt_mine', 'sand_pit', 'factory'],
     emptyHint: 'Brak Plantacji, Huty, Walcowni, Tartaku, Rzeźni, Kopalni lub Fabryki na rynku.',
   },
   rolling_mill: {
@@ -212,102 +246,24 @@ export interface ProducerAvailability {
 
 export function getProducerMarketAvailability(
   supplier: WorldSupplierBuilding,
-  st?: BuildingState
+  st?: BuildingState,
+  allWorldBuildings?: WorldSupplierBuilding[],
+  allBuildingsState?: Record<string, BuildingState>
 ): ProducerAvailability {
   if (!st) {
     return { hasSeller: false, stockUnits: 0, isAvailable: false, stockLabel: '0' };
   }
 
-  const hasFactorySeller = Boolean(st.factorySellerHired);
-
-  if (supplier.typeId === 'wheat_farm') {
-    const farmCap = st.farmCapitalism;
-    const crew = farmCap?.crew || [];
-    const sellingWorkerIds = getStageAssignedWorkerIds(farmCap?.stageAssignments, 'storing_selling');
-    const hasAssignedMerchant = sellingWorkerIds.some((id) =>
-      crew.some((m) => m.id === id && canWorkerHandleStage(m, 'storing_selling'))
+  if (RURAL_DEPOT_PRODUCER_TYPES.has(supplier.typeId)) {
+    return getRuralDepotAvailabilityForBuilding(
+      supplier,
+      st,
+      allWorldBuildings,
+      allBuildingsState
     );
-    const hasSeller = hasFactorySeller || hasAssignedMerchant;
-    const grains = farmCap?.grainStockKg;
-    const totalStock = grains
-      ? Object.values(grains).reduce((s, v) => s + (Number(v) || 0), 0)
-      : 0;
-    // Nienaruszalna rezerwa siewna (min. 300 kg) nie podlega sprzedaży
-    const sellableStock = Math.max(0, totalStock - 300);
-    return {
-      hasSeller,
-      stockUnits: sellableStock,
-      isAvailable: hasSeller && sellableStock > 0,
-      stockLabel: `${Math.round(sellableStock)} kg (z ${Math.round(totalStock)} kg)`,
-    };
   }
 
-  if (supplier.typeId === 'orchard') {
-    const crew = st.orchardState?.crew || [];
-    const hasSeller =
-      hasFactorySeller ||
-      crew.some((m) => m.profession === 'merchant' || m.profession === 'all_rounder');
-    const fruits = st.orchardState?.fruitStockKg
-      ? Object.values(st.orchardState.fruitStockKg).reduce((s, v) => s + (Number(v) || 0), 0)
-      : 0;
-    const stock = fruits + (st.orchardState?.ciderStockL ?? 0);
-    return {
-      hasSeller,
-      stockUnits: stock,
-      isAvailable: hasSeller && stock > 0,
-      stockLabel: `${Math.round(stock)} kg/L`,
-    };
-  }
-
-  if (supplier.typeId === 'flax_farm') {
-    const crew = st.flaxState?.crew || [];
-    const hasSeller =
-      hasFactorySeller ||
-      crew.some((m) => m.profession === 'merchant' || m.profession === 'all_rounder');
-    const stock =
-      (st.flaxState?.fiberStockKg ?? 0) +
-      (st.flaxState?.linseedStockKg ?? 0) +
-      (st.flaxState?.towStockKg ?? 0);
-    return {
-      hasSeller,
-      stockUnits: stock,
-      isAvailable: hasSeller && stock > 0,
-      stockLabel: `${Math.round(stock)} kg`,
-    };
-  }
-
-  if (supplier.typeId === 'hop_farm') {
-    const crew = st.hopState?.crew || [];
-    const hasSeller =
-      hasFactorySeller ||
-      crew.some((m) => m.profession === 'merchant' || m.profession === 'all_rounder');
-    const stock = (st.hopState?.driedConesStockKg ?? 0) + (st.hopState?.freshConesStockKg ?? 0);
-    return {
-      hasSeller,
-      stockUnits: stock,
-      isAvailable: hasSeller && stock > 0,
-      stockLabel: `${Math.round(stock)} kg`,
-    };
-  }
-
-  if (
-    supplier.typeId === 'livestock_farm' ||
-    supplier.typeId === 'pasture_cattle' ||
-    supplier.typeId === 'pasture_sheep'
-  ) {
-    const crew = st.livestockState?.crew || [];
-    const hasSeller = hasFactorySeller || crew.some((m) => m.profession === 'trader');
-    const storage = st.livestockState?.storage;
-    const stock = storage
-      ? Object.values(storage).reduce((s, v) => s + (Number(v) || 0), 0)
-      : 0;
-    return {
-      hasSeller,
-      stockUnits: stock,
-      isAvailable: hasSeller && stock > 0,
-      stockLabel: `${Math.round(stock)} szt/kg`,
-    };
-  }
+  const hasFactorySeller = Boolean(st.factorySellerHired);
 
   if (supplier.typeId === 'mine_shaft') {
     const crew = st.mineCapitalism?.crew || [];

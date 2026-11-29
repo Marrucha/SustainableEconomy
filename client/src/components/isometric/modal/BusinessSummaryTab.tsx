@@ -4,7 +4,7 @@ import type { BusinessTabType } from './BuildingModalTabs';
 
 interface BusinessSummaryTabProps {
   checklist: ProductionChecklistResult;
-  onNavigateTab: (tab: BusinessTabType) => void;
+  onNavigateTab: (tab: BusinessTabType, focusSection?: 'energy' | 'crew' | 'materials' | 'storage') => void;
 }
 
 export const BusinessSummaryTab: React.FC<BusinessSummaryTabProps> = ({
@@ -84,23 +84,26 @@ export const BusinessSummaryTab: React.FC<BusinessSummaryTabProps> = ({
               </span>
             </div>
             <p className={`text-[11px] font-mono ${isWarning ? 'text-amber-200' : 'text-stone-300'}`}>{item.detail}</p>
-            {!item.passed && (
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onNavigateTab(
-                      item.id === 'materials' || item.id === 'storage' ? 'trade' : 'production'
-                    )
-                  }
-                  className="text-[10px] font-bold text-amber-300 hover:text-amber-200 underline cursor-pointer"
-                >
-                  {item.id === 'storage'
-                    ? '→ Sprzedaj wyroby w Zakup/Sprzedaż'
-                    : '→ Uzupełnij w odpowiedniej zakładce'}
-                </button>
-              </div>
-            )}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigateTab(
+                    item.id === 'materials' || item.id === 'storage' ? 'trade' : 'production',
+                    item.id
+                  )
+                }
+                className="text-[11px] font-bold text-[#e7c785] hover:text-white underline cursor-pointer"
+              >
+                {item.id === 'energy'
+                  ? '→ Zarządzaj energią w Produkcji'
+                  : item.id === 'crew'
+                  ? '→ Zarządzaj kadrą w Produkcji'
+                  : item.id === 'materials'
+                  ? '→ Ustaw kontrakty w Zakup/Sprzedaż'
+                  : '→ Magazyn i sprzedaż w Zakup/Sprzedaż'}
+              </button>
+            </div>
           </div>
           );
         })}

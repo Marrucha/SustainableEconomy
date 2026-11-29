@@ -1,6 +1,6 @@
 import React from 'react';
 import type { BuildingState, PlacedBuilding } from '../types';
-import { countAttachedWheatFields } from '../pastureTopology';
+import { countAttachedRuralPlantFields } from '../pastureTopology';
 import type { WorldSupplierBuilding } from './industrySupplyConfig';
 import {
   createDefaultFarmCapitalismState,
@@ -12,6 +12,7 @@ import {
 } from './farmGridTypes';
 import { createDefaultLivestockState } from './livestock/livestockTypes';
 import { loadGameParameters } from '../admin/gameParameters';
+import { computeFarmYieldSummary } from './farmYieldMath';
 
 interface FarmLivestockProductsTabProps {
   building: PlacedBuilding;
@@ -28,6 +29,9 @@ interface ProductRow {
   capacityValue: number;
   quantityLabel: string;
   capacityLabel: string;
+  demandValue?: number;
+  demandLabel?: string;
+  markerPrefix?: string;
   qualityPercent: number;
   brand: number;
   avgBrand: number;
@@ -63,6 +67,10 @@ const ProductTable: React.FC<{ title: string; badge: string; rows: ProductRow[] 
               r.capacityValue > 0
                 ? Math.min(100, Math.round((r.quantityValue / r.capacityValue) * 100))
                 : 0;
+            const demandPct =
+              typeof r.demandValue === 'number' && r.demandValue > 0 && r.capacityValue > 0
+                ? Math.min(100, Math.round((r.demandValue / r.capacityValue) * 1000) / 10)
+                : null;
             return (
               <tr key={r.id} className="border-b border-stone-800/60 last:border-b-0 hover:bg-stone-950/50">
                 <td className="py-1.5 px-2.5 text-amber-100 font-semibold whitespace-nowrap">
@@ -77,14 +85,27 @@ const ProductTable: React.FC<{ title: string; badge: string; rows: ProductRow[] 
                       / {r.capacityLabel} ({pct}%)
                     </span>
                   </div>
-                  <div className="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mt-1">
+                  <div className="relative w-full h-2 bg-stone-800 rounded-full mt-1">
                     <div
                       className={`h-full rounded-full transition-all ${
                         isZero ? 'bg-rose-500/60' : pct >= 85 ? 'bg-amber-400' : 'bg-emerald-500'
                       }`}
                       style={{ width: `${pct}%` }}
                     />
+                    {demandPct !== null && (
+                      <div
+                        title={r.demandLabel ? `${r.markerPrefix ?? 'Zapotrzebowanie'}: ${r.demandLabel}` : undefined}
+                        className="absolute -top-0.5 -bottom-0.5 w-[2px] bg-rose-500 shadow-[0_0_4px_rgba(244,63,94,0.9)] pointer-events-none"
+                        style={{ left: `calc(${demandPct}% - 1px)` }}
+                      />
+                    )}
                   </div>
+                  {r.demandLabel && (
+                    <div className="mt-1 flex items-center gap-1 text-[10px] font-mono text-rose-400 font-semibold">
+                      <span className="inline-block w-2 h-0.5 bg-rose-500" />
+                      <span>{r.markerPrefix ?? 'Zapotrzebowanie'}: {r.demandLabel}</span>
+                    </div>
+                  )}
                 </td>
                 <td className="py-1.5 px-2.5 text-sky-300">{r.qualityPercent}%</td>
                 <td className="py-1.5 px-2.5 text-amber-200">{r.brand}/100</td>
@@ -105,15 +126,31 @@ export const FarmLivestockProductsTab: React.FC<FarmLivestockProductsTabProps> =
   allWorldBuildings,
   buildingsState,
 }) => {
-  const isFarm = building.typeId === 'wheat_farm';
+  const isRuralPlant =
+    building.typeId === 'wheat_farm' ||
+    building.typeId === 'flax_farm' ||
+    building.typeId === 'hop_farm' ||
+    building.typeId.startsWith('orchard') ||
+    building.typeId === 'rubber_plantation' ||
+    building.typeId === 'tobacco_plantation' ||
+    building.typeId === 'cotton_plantation' ||
+    building.typeId === 'sugar_beet_farm';
 
-  if (isFarm) {
+  if (isRuralPlant) {
     const farm = buildingState.farmCapitalism || createDefaultFarmCapitalismState();
-    const farms = allWorldBuildings.filter((b) => b.typeId === 'wheat_farm');
+    const farms = allWorldBuildings.filter((b) => b.typeId === building.typeId);
     const activeCropId = farm.cropType || 'pszenica';
-    const activeCrop = CROPS_CONFIG[activeCropId];
 
-    const attachedFields = countAttachedWheatFields(building, allWorldBuildings);
+    const attachedFields = countAttachedRuralPlantFields(building, allWorldBuildings);
+    const farmYield = computeFarmYieldSummary(
+      farm,
+      attachedFields,
+      false,
+      undefined,
+      undefined,
+      building.typeId
+    );
+    const seedReserveKg = Math.round(300 * farmYield.totalHectares);
     const siloCapKg = getGrainSiloCapacityKg(farm.siloLevel, attachedFields);
     const strawCapKg = getStrawStackCapacityKg(farm.strawLevel);
     const manureCapKg = getManureBinCapacityKg(farm.manureLevel);
@@ -137,75 +174,115 @@ export const FarmLivestockProductsTab: React.FC<FarmLivestockProductsTabProps> =
     const getGrainQty = (cropId: CropType): number =>
       farm.grainStockKg?.[cropId] ?? (cropId === 'pszenica' ? farm.wheatStockKg ?? 0 : 0);
 
-    const producedRows: ProductRow[] = (['pszenica', 'zyto', 'jeczmien'] as CropType[]).map((cropId) => {
-      const cfg = CROPS_CONFIG[cropId];
-      const qty = getGrainQty(cropId);
-      const price =
-        cropId === activeCropId
-          ? (farm.grainSalePricePerTon ?? cfg.marketPricePerTon)
-          : cfg.marketPricePerTon;
-      return {
-        id: cropId,
-        icon: cfg.icon,
-        name: cfg.name,
-        quantityValue: qty,
-        capacityValue: siloCapKg,
-        quantityLabel: `${qty.toLocaleString()} kg`,
-        capacityLabel: `${(siloCapKg / 1000).toFixed(0)} t`,
-        qualityPercent: grainQuality,
-        brand: grainBrand,
-        avgBrand: avgGrainBrand,
-        unitPriceLabel: `£ ${price.toFixed(2)} / t`,
-      };
-    });
+    const PLANTATION_PROD_META: Record<string, { icon: string; name: string; price: number }> = {
+      rubber_plantation: { icon: '🌳', name: 'Kauczuk naturalny', price: 210 },
+      tobacco_plantation: { icon: '🍂', name: 'Tytoń szlachetny', price: 240 },
+      cotton_plantation: { icon: '☁️', name: 'Bawełna włóknista', price: 195 },
+      sugar_beet_farm: { icon: '🎋', name: 'Trzcina cukrowa', price: 90 },
+    };
+    const plantProd = PLANTATION_PROD_META[building.typeId];
 
-    const strawQty = farm.strawStockKg ?? 0;
-    producedRows.push({
-      id: 'straw',
-      icon: '🌾',
-      name: 'Słoma / Ściółka zbożowa',
-      quantityValue: strawQty,
-      capacityValue: strawCapKg,
-      quantityLabel: `${strawQty.toLocaleString()} kg`,
-      capacityLabel: `${(strawCapKg / 1000).toFixed(0)} t`,
-      qualityPercent: farm.strawQualityPercent ?? 80,
-      brand: farm.strawBrandLevel ?? 0,
-      avgBrand: avgStrawBrand,
-      unitPriceLabel: `£ ${(farm.strawPricePerTon ?? 60).toFixed(2)} / t`,
-    });
+    const producedRows: ProductRow[] = plantProd
+      ? [
+          {
+            id: building.typeId,
+            icon: plantProd.icon,
+            name: plantProd.name,
+            quantityValue: getGrainQty(activeCropId),
+            capacityValue: siloCapKg,
+            quantityLabel: `${getGrainQty(activeCropId).toLocaleString()} kg`,
+            capacityLabel: `${(siloCapKg / 1000).toFixed(0)} t`,
+            qualityPercent: grainQuality,
+            brand: grainBrand,
+            avgBrand: avgGrainBrand,
+            unitPriceLabel: `£ ${plantProd.price.toFixed(2)} / t`,
+          },
+        ]
+      : (['pszenica', 'zyto', 'jeczmien'] as CropType[]).map((cropId) => {
+          const cfg = CROPS_CONFIG[cropId];
+          const qty = getGrainQty(cropId);
+          const price =
+            cropId === activeCropId
+              ? (farm.grainSalePricePerTon ?? cfg.marketPricePerTon)
+              : cfg.marketPricePerTon;
+          return {
+            id: cropId,
+            icon: cfg.icon,
+            name: cfg.name,
+            quantityValue: qty,
+            capacityValue: siloCapKg,
+            quantityLabel: `${qty.toLocaleString()} kg`,
+            capacityLabel: `${(siloCapKg / 1000).toFixed(0)} t`,
+            ...(cropId === activeCropId
+              ? {
+                  demandValue: seedReserveKg,
+                  markerPrefix: 'Rezerwa zasiewowa',
+                  demandLabel: `${seedReserveKg.toLocaleString('pl-PL')} kg`,
+                }
+              : {}),
+            qualityPercent: grainQuality,
+            brand: grainBrand,
+            avgBrand: avgGrainBrand,
+            unitPriceLabel: `£ ${price.toFixed(2)} / t`,
+          };
+        });
 
-    const activeGrainQty = getGrainQty(activeCropId);
+    if (!plantProd) {
+      const strawQty = farm.strawStockKg ?? 0;
+      producedRows.push({
+        id: 'straw',
+        icon: '🌾',
+        name: 'Słoma / Ściółka zbożowa',
+        quantityValue: strawQty,
+        capacityValue: strawCapKg,
+        quantityLabel: `${strawQty.toLocaleString()} kg`,
+        capacityLabel: `${(strawCapKg / 1000).toFixed(0)} t`,
+        qualityPercent: farm.strawQualityPercent ?? 80,
+        brand: farm.strawBrandLevel ?? 0,
+        avgBrand: avgStrawBrand,
+        unitPriceLabel: `£ ${(farm.strawPricePerTon ?? 60).toFixed(2)} / t`,
+      });
+    }
+
     const manureQty = farm.manureStockKg ?? 0;
-    const orderedRows: ProductRow[] = [
-      {
-        id: `seed_${activeCropId}`,
-        icon: activeCrop.icon,
-        name: `${activeCrop.name} (do siewu)`,
-        quantityValue: activeGrainQty,
-        capacityValue: siloCapKg,
-        quantityLabel: `${activeGrainQty.toLocaleString()} kg`,
-        capacityLabel: `${(siloCapKg / 1000).toFixed(0)} t`,
-        qualityPercent: grainQuality,
-        brand: grainBrand,
-        avgBrand: avgGrainBrand,
-        unitPriceLabel: `£ ${(farm.grainSalePricePerTon ?? activeCrop.marketPricePerTon).toFixed(2)} / t`,
-      },
-      {
-        id: 'manure',
-        icon: '💩',
-        name: 'Obornik naturalny',
-        quantityValue: manureQty,
-        capacityValue: manureCapKg,
-        quantityLabel: `${manureQty.toLocaleString()} kg${
-          farm.manureOrder ? ` (+${farm.manureOrder.monthlyQuantityKg}/msc)` : ''
-        }`,
-        capacityLabel: `${(manureCapKg / 1000).toFixed(0)} t`,
-        qualityPercent: farm.manureQualityPercent ?? 82,
-        brand: farm.manureBrandLevel ?? 0,
-        avgBrand: avgManureBrand,
-        unitPriceLabel: `£ ${(farm.manurePricePer100Kg ?? 12).toFixed(2)} / 100 kg`,
-      },
-    ];
+    const toolsRequiredYear = Math.max(10, Math.round(farmYield.totalHectares * 10));
+    const toolsStock = farm.toolsStockCount ?? 0;
+    const orderedRows: ProductRow[] =
+      building.typeId === 'rubber_plantation'
+        ? [
+            {
+              id: 'narzedzia',
+              icon: '🛠️',
+              name: 'Narzędzia (noże i kubki)',
+              quantityValue: toolsStock,
+              capacityValue: Math.max(toolsRequiredYear * 2, toolsStock || 100),
+              quantityLabel: `${toolsStock.toLocaleString()} szt.${
+                farm.toolsOrder ? ` (+${farm.toolsOrder.annualQuantity}/rok)` : ''
+              }`,
+              capacityLabel: `${toolsRequiredYear} szt./rok`,
+              qualityPercent: 90,
+              brand: 0,
+              avgBrand: 0,
+              unitPriceLabel: '£ 12.00 / szt.',
+            },
+          ]
+        : [
+            {
+              id: 'manure',
+              icon: '💩',
+              name: 'Obornik naturalny',
+              quantityValue: manureQty,
+              capacityValue: manureCapKg,
+              quantityLabel: `${manureQty.toLocaleString()} kg${
+                farm.manureOrder ? ` (+${farm.manureOrder.monthlyQuantityKg}/msc)` : ''
+              }`,
+              capacityLabel: `${(manureCapKg / 1000).toFixed(0)} t`,
+              qualityPercent: farm.manureQualityPercent ?? 82,
+              brand: farm.manureBrandLevel ?? 0,
+              avgBrand: avgManureBrand,
+              unitPriceLabel: `£ ${(farm.manurePricePer100Kg ?? 12).toFixed(2)} / 100 kg`,
+            },
+          ];
 
     return (
       <div className="space-y-3">
@@ -323,8 +400,29 @@ export const FarmLivestockProductsTab: React.FC<FarmLivestockProductsTabProps> =
   const feedQty = ls.supplies?.feedGrainKg ?? 0;
   const strawQty = ls.supplies?.strawBeddingKg ?? 0;
   const livestockParams = loadGameParameters();
-  const feedCapKg = livestockParams.grainSiloBaseCapacityKg || 10000;
+  const feedCapKg = livestockParams.grainSiloBaseCapacityKg || 50000;
   const strawCapKg = livestockParams.strawStackBaseCapacityKg || 20000;
+
+  const species = ls.activeSpecies || 'cattle';
+  const h = ls.herd;
+  const activeHorses = (h.horses || []).filter((x) => !x.isDeceased);
+  const recoveringHorses = activeHorses.filter((x) => (x.vitalityPercent ?? 100) < 100).length;
+  const animalCount =
+    species === 'horses'
+      ? activeHorses.length || (h.adultDraftHorses ?? 10) + (h.growingFoalsCount ?? 4) + (h.horsesForSale ?? 2)
+      : species === 'cattle'
+      ? (h.milkingGroupCows || 0) + (h.growingGroupCalves || 0) + (h.cattleForSale ?? 4)
+      : species === 'sheep'
+      ? (h.adultSheepCount || 0) + (h.growingLambsCount || 0) + (h.sheepForSale ?? 4)
+      : (h.adultHensCount ?? 20) + (h.growingChicksCount ?? 10);
+
+  const monthlyFeedNeedKg =
+    (species === 'horses'
+      ? (animalCount + recoveringHorses) * (livestockParams.horseDailyFeedKg || 10)
+      : species === 'cattle'
+      ? animalCount * 8
+      : animalCount * 2) * 30;
+  const monthlyStrawNeedKg = species === 'horses' ? animalCount * 15 * 30 : 0;
 
   const orderedRows: ProductRow[] = [
     {
@@ -337,6 +435,8 @@ export const FarmLivestockProductsTab: React.FC<FarmLivestockProductsTabProps> =
         ls.feedOrder ? ` (+${ls.feedOrder.monthlyQuantityKg}/msc)` : ''
       }`,
       capacityLabel: `${feedCapKg.toLocaleString('pl-PL')} kg`,
+      demandValue: monthlyFeedNeedKg,
+      demandLabel: `${monthlyFeedNeedKg.toLocaleString('pl-PL')} kg/msc`,
       qualityPercent: 78,
       brand: 0,
       avgBrand: 0,
@@ -352,6 +452,8 @@ export const FarmLivestockProductsTab: React.FC<FarmLivestockProductsTabProps> =
         ls.strawOrder ? ` (+${ls.strawOrder.monthlyQuantityKg}/msc)` : ''
       }`,
       capacityLabel: `${strawCapKg.toLocaleString('pl-PL')} kg`,
+      demandValue: monthlyStrawNeedKg,
+      demandLabel: `${monthlyStrawNeedKg.toLocaleString('pl-PL')} kg/msc`,
       qualityPercent: 80,
       brand: 0,
       avgBrand: 0,

@@ -9,6 +9,7 @@ import { useMillWorldTick } from './useMillWorldTick';
 import { useBakeryWorldTick } from './useBakeryWorldTick';
 import { useCoalContractsWorldTick } from './useCoalContractsWorldTick';
 import { useCityHousingGrowth } from './useCityHousingGrowth';
+import { useBuildingTaxTick } from './useBuildingTaxTick';
 
 interface UseWorldSimulationTicksParams {
   clockDate: GameDate;
@@ -52,6 +53,12 @@ export function useWorldSimulationTicks({
     allBuildings: [...placedBuildings, ...cityBuildings],
     buildingsState,
     setBuildingsState,
+    setGold,
+  });
+  useBuildingTaxTick({
+    clockDate,
+    allBuildings: [...placedBuildings, ...cityBuildings],
+    buildingsState,
     setGold,
   });
   useCityHousingGrowth({ cityBuildings, buildingsState, setBuildingsState, autoPlaceCityBuildings, removeCityBuildingsByIds });

@@ -39,14 +39,14 @@ export const BuildingModalTabs: React.FC<BuildingModalTabsProps> = ({
   return (
     <>
       {isBusiness && (
-        <div className="mt-1 mb-0 flex-shrink-0">
-          <div className="bg-stone-950/80 p-0.5 rounded-xl border border-stone-800 shadow-inner flex gap-1">
+        <div className="mt-1.5 mb-1 flex-shrink-0">
+          <div className="bg-[#130f0c]/90 p-1 rounded-xl border border-[#cfa154]/25 shadow-inner flex gap-1.5">
             <button
               onClick={() => onSelectBusinessTab('summary')}
-              className={`flex-1 py-1 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 businessTab === 'summary'
-                  ? 'bg-amber-500/25 text-amber-200 border border-amber-500/50 shadow-sm'
-                  : 'bg-stone-900/60 border border-stone-800 text-stone-400 hover:text-stone-200 hover:bg-stone-800/50'
+                  ? 'bg-[#cfa154]/22 text-[#f7e4b4] border border-[#cfa154]/60 shadow-sm'
+                  : 'bg-[#1e1814]/80 border border-transparent text-[#bfae93] hover:text-[#f2e8d5] hover:bg-[#2a221c]'
               }`}
             >
               <span className="text-sm">📋</span>
@@ -62,10 +62,10 @@ export const BuildingModalTabs: React.FC<BuildingModalTabsProps> = ({
 
             <button
               onClick={() => onSelectBusinessTab('production')}
-              className={`flex-1 py-1 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 businessTab === 'production'
-                  ? 'bg-amber-500/25 text-amber-200 border border-amber-500/50 shadow-sm'
-                  : 'bg-stone-900/60 border border-stone-800 text-stone-400 hover:text-stone-200 hover:bg-stone-800/50'
+                  ? 'bg-[#cfa154]/22 text-[#f7e4b4] border border-[#cfa154]/60 shadow-sm'
+                  : 'bg-[#1e1814]/80 border border-transparent text-[#bfae93] hover:text-[#f2e8d5] hover:bg-[#2a221c]'
               }`}
             >
               <span className="text-sm">{productionIcon}</span>
@@ -74,10 +74,10 @@ export const BuildingModalTabs: React.FC<BuildingModalTabsProps> = ({
 
             <button
               onClick={() => onSelectBusinessTab('products')}
-              className={`flex-1 py-1 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 businessTab === 'products'
-                  ? 'bg-amber-500/25 text-amber-200 border border-amber-500/50 shadow-sm'
-                  : 'bg-stone-900/60 border border-stone-800 text-stone-400 hover:text-stone-200 hover:bg-stone-800/50'
+                  ? 'bg-[#cfa154]/22 text-[#f7e4b4] border border-[#cfa154]/60 shadow-sm'
+                  : 'bg-[#1e1814]/80 border border-transparent text-[#bfae93] hover:text-[#f2e8d5] hover:bg-[#2a221c]'
               }`}
             >
               <span className="text-sm">📦</span>
@@ -87,10 +87,10 @@ export const BuildingModalTabs: React.FC<BuildingModalTabsProps> = ({
             {(isFarm || isMill || isBakery || isMine || isLivestock || isGroceryShop) && (
               <button
                 onClick={() => onSelectBusinessTab('trade')}
-                className={`flex-1 py-1 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                   businessTab === 'trade'
-                    ? 'bg-amber-500/25 text-amber-200 border border-amber-500/50 shadow-sm'
-                    : 'bg-stone-900/60 border border-stone-800 text-stone-400 hover:text-stone-200 hover:bg-stone-800/50'
+                    ? 'bg-[#cfa154]/22 text-[#f7e4b4] border border-[#cfa154]/60 shadow-sm'
+                    : 'bg-[#1e1814]/80 border border-transparent text-[#bfae93] hover:text-[#f2e8d5] hover:bg-[#2a221c]'
                 }`}
               >
                 <span className="text-sm">🛒</span>
@@ -101,10 +101,10 @@ export const BuildingModalTabs: React.FC<BuildingModalTabsProps> = ({
             {(isFarm || isLivestock || isMill || isBakery || isMine || isGroceryShop) && (
               <button
                 onClick={() => onSelectBusinessTab('finance')}
-                className={`flex-1 py-1 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                   businessTab === 'finance'
-                    ? 'bg-amber-500/25 text-amber-200 border border-amber-500/50 shadow-sm'
-                    : 'bg-stone-900/60 border border-stone-800 text-stone-400 hover:text-stone-200 hover:bg-stone-800/50'
+                    ? 'bg-[#cfa154]/22 text-[#f7e4b4] border border-[#cfa154]/60 shadow-sm'
+                    : 'bg-[#1e1814]/80 border border-transparent text-[#bfae93] hover:text-[#f2e8d5] hover:bg-[#2a221c]'
                 }`}
               >
                 <span className="text-sm">📊</span>
@@ -112,7 +112,7 @@ export const BuildingModalTabs: React.FC<BuildingModalTabsProps> = ({
               </button>
             )}
           </div>
-          <div className="h-px bg-gradient-to-r from-transparent via-amber-500/40 to-transparent mt-1 mb-0" />
+          <div className="h-px bg-gradient-to-r from-transparent via-[#cfa154]/45 to-transparent mt-1.5 mb-0" />
         </div>
       )}
 

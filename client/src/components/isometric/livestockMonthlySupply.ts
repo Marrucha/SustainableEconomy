@@ -154,7 +154,7 @@ export function processMonthlyLivestockSupply(
   };
 
   const params = loadGameParameters();
-  const feedHeapCap = params.grainSiloBaseCapacityKg || 10000;
+  const feedHeapCap = params.grainSiloBaseCapacityKg || 50000;
   const strawHeapCap = params.strawStackBaseCapacityKg || 20000;
   const rawFeedOrders = livestockState.feedOrders ?? (livestockState.feedOrder ? [livestockState.feedOrder] : []);
   const rawStrawOrders = livestockState.strawOrders ?? (livestockState.strawOrder ? [livestockState.strawOrder] : []);

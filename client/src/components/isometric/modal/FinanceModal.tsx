@@ -33,7 +33,7 @@ const SECTORS: SectorMeta[] = [
   { id: 'handel', label: 'Handel', icon: '🏪', badgeClass: 'bg-purple-950/60 text-purple-300 border-purple-500/40' },
 ];
 
-const MINING_IDS = new Set(['mine_shaft', 'coal_mine', 'woodcutter']);
+const MINING_IDS = new Set(['mine_shaft', 'clay_pit', 'stone_quarry', 'gold_mine', 'salt_mine', 'sand_pit', 'coal_mine', 'woodcutter']);
 const AGRICULTURE_IDS = new Set([
   'wheat_farm', 'orchard', 'flax_farm',
   'hop_farm', 'livestock_farm',

@@ -3,15 +3,20 @@ import type { PlacedBuilding, BuildingState } from './types';
 import type { GameDate } from './clock/gameClockTypes';
 import { getStageForMonth } from './clock/gameClockTypes';
 import {
+  canWorkerHandleStage,
   checkIsProductionReady,
   getGrainSiloCapacityKg,
   getGrainSiloDailyCostPence,
+  getStageAssignedWorkerIds,
   getStrawStackCapacityKg,
   type CropType,
   type FarmCapitalismState,
   type FarmWeatherType,
 } from './modal/farmGridTypes';
+import { getContractMeta } from './modal/industryContracts';
+import { hasRuralDepotDeliveryTransport } from './modal/ruralDepotGoods';
 import { computeFarmYieldSummary } from './modal/farmYieldMath';
+import { loadGameParameters } from './admin/gameParameters';
 import { countAttachedWheatFields } from './pastureTopology';
 
 interface UseFarmAnnualTickParams {
@@ -95,24 +100,18 @@ export function useFarmAnnualTick({
         ) {
           scheduledStage = 'plowing';
         }
-        if (
-          scheduledStage === 'weeding' &&
-          ((!farmCap.enableWeeding && !farmCap.enableIrrigation) || !yieldSummary.hasWeedWorker)
-        ) {
-          scheduledStage = 'growing';
-        }
         if (scheduledStage !== farmCap.currentStage) {
           patch.currentStage = scheduledStage;
         }
         if (
-          (scheduledStage === 'growing' || scheduledStage === 'harvesting' || scheduledStage === 'storing_selling') &&
+          (scheduledStage === 'growing' || scheduledStage === 'harvesting' || scheduledStage === 'storing_selling' || scheduledStage === 'selling') &&
           !farmCap.growingWeather &&
           !isNewYearDay
         ) {
           patch.growingWeather = rollGrowthWeather();
         }
         if (
-          (scheduledStage === 'harvesting' || scheduledStage === 'storing_selling') &&
+          (scheduledStage === 'harvesting' || scheduledStage === 'storing_selling' || scheduledStage === 'selling') &&
           !farmCap.harvestWeather &&
           !isNewYearDay
         ) {
@@ -159,8 +158,9 @@ export function useFarmAnnualTick({
         if (totalStoredKg > 0) {
           if (clockDate.day === 1) {
             const curQuality = farmCap.grainQualityPercent ?? 100;
-            if (curQuality > 0) {
-              patch.grainQualityPercent = Math.max(0, Math.round(curQuality - 1));
+            const lossPct = loadGameParameters().farmGrainMonthlyQualityLossPercent ?? 1;
+            if (curQuality > 0 && lossPct > 0) {
+              patch.grainQualityPercent = Math.max(0, Math.round(curQuality - lossPct));
             }
           }
           totalDailyStorageCostGbp += getGrainSiloDailyCostPence(farmCap.siloLevel) / 100;
@@ -180,6 +180,8 @@ export function useFarmAnnualTick({
           patch.manureShortageWarning = undefined;
         }
 
+        let depotStockPatch: BuildingState['ruralDepotStock'] | undefined;
+
         // Rozliczenie zbiorów 1 stycznia po zakończeniu etapu 8. Młocka (złożenie ziarna do magazynu)
         if (isHarvestSettlementSeason && farmCap.lastHarvestYear !== completedYear) {
           const activeCrop: CropType = farmCap.cropType || 'pszenica';
@@ -196,15 +198,39 @@ export function useFarmAnnualTick({
           patch.sowingCompletedForCurrentCycle = false;
           patch.lastSowingSeedsUsedKg = 0;
 
+          // Plantacja kauczuku: roczne zużycie narzędzi i odnowienie rocznego kontraktu na narzędzia
+          if (farm.typeId === 'rubber_plantation') {
+            const adminP = loadGameParameters();
+            const toolsPerHa = adminP.rubberToolsPerHaYear ?? 10;
+            const requiredTools = Math.max(10, Math.round(yieldSummary.totalHectares * toolsPerHa));
+            const currentTools = farmCap.toolsStockCount ?? 0;
+            let nextTools = Math.max(0, currentTools - requiredTools);
+            const ord = farmCap.toolsOrder;
+            if (ord && ord.annualQuantity > 0) {
+              const isShip = ord.supplierId.startsWith('trade_ship');
+              const baseUnit = (adminP.rubberToolUnitPriceGbp ?? 12) * (isShip ? 1 + (adminP.tradeShipImportMarkupPercent ?? 10) / 100 : 1);
+              const meta = getContractMeta(ord.contractType);
+              const orderCost = Number((ord.annualQuantity * baseUnit * (1 - meta.discountPercent / 100)).toFixed(2));
+              totalMarketRevenue -= orderCost;
+              nextTools += ord.annualQuantity;
+              if (ord.monthsRemaining > 0) {
+                const rem = Math.max(0, ord.monthsRemaining - 12);
+                patch.toolsOrder = rem > 0 ? { ...ord, monthsRemaining: rem } : undefined;
+              }
+            }
+            patch.toolsStockCount = nextTools;
+          }
+
           // Dodanie słomy (ściółki) do stogu/magazynu (limit bazowy 20 t, rozbudowa do 80 t)
           const strawCapKg = getStrawStackCapacityKg(farmCap.strawLevel);
           patch.strawStockKg = Math.min(strawCapKg, (farmCap.strawStockKg || 0) + strawYieldKg);
 
-          const seedCost = farmCap.seedSource === 'market' ? 22 : 0;
+          const adminParams = loadGameParameters();
+          const seedCost = farmCap.seedSource === 'market' ? (adminParams.farmSeedCostMarketGbp ?? 22) : 0;
           const fertCost = yieldSummary.manureUsedKg > 0 ? (yieldSummary.fertilizerBonusPct === 30 ? 14 : 7) : 0;
           const sprayCost = yieldSummary.hasWeedWorker
             ? (farmCap.enableWeeding ? 9 : 0) +
-              (farmCap.enableIrrigation ? Math.round(8 * yieldSummary.totalHectares) : 0)
+              (farmCap.enableIrrigation ? Math.round((adminParams.farmIrrigationCostPerHaGbp ?? 8) * yieldSummary.totalHectares) : 0)
             : 0;
           const crewCost = farmCap.crew.reduce((acc, w) => acc + w.wageDaily, 0);
           const agroCost = farmCap.agronomist?.hired ? farmCap.agronomist.wageDaily : 0;
@@ -258,12 +284,49 @@ export function useFarmAnnualTick({
               [activeCrop]: nextAmount,
             };
           }
+
+          // Farma ze sprzedawcą i transportem (konie lub Miejska Firma Transp.) na koniec roku dostarcza nadwyżki do Skupu
+          const crew = farmCap.crew || [];
+          const sellingIds = getStageAssignedWorkerIds(farmCap.stageAssignments, 'selling');
+          const hasSeller =
+            Boolean(bState.factorySellerHired) ||
+            sellingIds.some((id) =>
+              crew.some((w) => w.id === id && canWorkerHandleStage(w, 'selling'))
+            );
+          if (hasSeller && hasRuralDepotDeliveryTransport(farm, bState)) {
+            const finalGrainMap = patch.grainStockKg || grainMap;
+            const currentActiveKg = finalGrainMap[activeCrop] ?? 0;
+            const seedReserveKg = Math.min(currentActiveKg, yieldSummary.seedRequiredKg);
+            const deliveredGrainKg = Math.max(0, currentActiveKg - seedReserveKg);
+            const currentStrawKg = patch.strawStockKg ?? farmCap.strawStockKg ?? 0;
+
+            if (deliveredGrainKg > 0 || currentStrawKg > 0) {
+              patch.wheatStockKg = seedReserveKg;
+              patch.grainStockKg = {
+                ...finalGrainMap,
+                [activeCrop]: seedReserveKg,
+              };
+              if (currentStrawKg > 0) {
+                patch.strawStockKg = 0;
+              }
+              const prevDepot = bState.ruralDepotStock || {};
+              const prevDepotGrains = prevDepot.grains || {};
+              depotStockPatch = {
+                grains: {
+                  ...prevDepotGrains,
+                  [activeCrop]: (prevDepotGrains[activeCrop] ?? 0) + deliveredGrainKg,
+                },
+                strawKg: (prevDepot.strawKg ?? 0) + currentStrawKg,
+              };
+            }
+          }
         }
 
-        if (Object.keys(patch).length > 0) {
+        if (Object.keys(patch).length > 0 || depotStockPatch) {
           changed = true;
           next[farm.id] = {
             ...bState,
+            ...(depotStockPatch ? { ruralDepotStock: depotStockPatch } : {}),
             farmCapitalism: {
               ...farmCap,
               ...patch,

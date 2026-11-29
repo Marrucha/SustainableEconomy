@@ -8,6 +8,14 @@ interface MineDepositSelectorProps {
   onSelectDeposit: (deposit: MineDepositType) => void;
 }
 
+const MINE_SHAFT_DEPOSITS: MineDepositType[] = [
+  'coal',
+  'iron_ore',
+  'copper_ore',
+  'limestone',
+  'sulfur',
+];
+
 export const MineDepositSelector: React.FC<MineDepositSelectorProps> = ({
   currentDeposit,
   currentStock,
@@ -98,7 +106,7 @@ export const MineDepositSelector: React.FC<MineDepositSelectorProps> = ({
           <span className="text-[10px] text-stone-500 font-mono">Dokumentacja GDD Epoka 1 (1880)</span>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-          {(Object.keys(MINE_DEPOSITS) as MineDepositType[]).map((depKey) => {
+          {MINE_SHAFT_DEPOSITS.map((depKey) => {
             const dep = MINE_DEPOSITS[depKey];
             const isSelected = depKey === currentDeposit;
             return (

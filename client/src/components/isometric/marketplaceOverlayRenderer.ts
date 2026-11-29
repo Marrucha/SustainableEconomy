@@ -1,6 +1,6 @@
 import type { PlacedBuilding, BuildingCatalogItem, BuildingState } from './types';
 import type { GameDate } from './clock/gameClockTypes';
-import { CURRENT_PLAYER_NAME } from './modal/industrySupplyConfig';
+import { getCurrentCompanyName } from './modal/industrySupplyConfig';
 
 interface MarketplaceOverlayParams {
   ctx: CanvasRenderingContext2D;
@@ -47,7 +47,7 @@ export function renderMarketplaceOverlay({
   const baseCenterX = (2 * bldg.x + bldg.sizeX - 2 * bldg.y - bldg.sizeY) * (tileW / 4);
   const currentPlotWidth = (bldg.sizeX + bldg.sizeY) * (tileW / 2);
   const scale = currentPlotWidth / (catItem.baseWidth || 1000);
-  const playerCompanyName = buildingState?.ownerName || bldg.playerName || CURRENT_PLAYER_NAME;
+  const playerCompanyName = buildingState?.ownerName || bldg.playerName || getCurrentCompanyName();
 
   for (let slotIdx = 1; slotIdx <= 8; slotIdx += 1) {
     const stall = stalls.find((s) => s.slotIndex === slotIdx);

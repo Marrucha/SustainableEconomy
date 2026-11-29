@@ -34,6 +34,7 @@ export const HorsePipeline: React.FC<HorsePipelineProps> = ({
   );
   const pregnantMares = breedingMares.filter((h) => h.breedingStatus === 'pregnant');
   const growingFoals = horses.filter((h) => h.group === 'growth');
+  const saleHorses = horses.filter((h) => h.group === 'sale');
 
   const avgPregnancyMonths =
     pregnantMares.length > 0
@@ -95,6 +96,8 @@ export const HorsePipeline: React.FC<HorsePipelineProps> = ({
 
   const insemWorker = getWorkerForStage('insemination');
   const birthWorker = getWorkerForStage('birth');
+  const growthWorker = getWorkerForStage('calf_growth_2y');
+  const saleWorker = getWorkerForStage('branch_sale');
   const birthRisk = calculateFailureRisk(birthWorker?.profession);
 
   return (
@@ -227,18 +230,27 @@ export const HorsePipeline: React.FC<HorsePipelineProps> = ({
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
               </marker>
             </defs>
-            {/* Strzałka skośna z prawego dolnego narożnika 3. Wyźrebienia -> lewy górny narożnik 5. Odpoczynku */}
+            {/* Strzałka pionowa z 3. Wyźrebienia -> 5. Odpoczynek */}
             <path
-              d="M 740 0 L 768 42"
+              d="M 625 0 L 625 42"
               fill="none"
               stroke={birthWorker ? '#10b981' : '#f43f5e'}
               strokeWidth="2.5"
               vectorEffect="non-scaling-stroke"
               markerEnd="url(#horse-loop-arrow)"
             />
+            {/* Strzałka pionowa z 4. Odchowu źrebaka -> 6. Dostawa do skupu */}
+            <path
+              d="M 885 0 L 885 42"
+              fill="none"
+              stroke={growthWorker ? '#10b981' : '#f43f5e'}
+              strokeWidth="2.5"
+              vectorEffect="non-scaling-stroke"
+              markerEnd="url(#horse-loop-arrow)"
+            />
             {/* Strzałka zwrotna bez krzyżowania: lewa strona 5. Odpoczynek (Rząd 2) -> lewo -> góra do 1. Zapłodnienie */}
             <path
-              d="M 768 92 L 115 92 L 115 6"
+              d="M 520 92 L 115 92 L 115 6"
               fill="none"
               stroke="#10b981"
               strokeWidth="2.5"
@@ -249,9 +261,9 @@ export const HorsePipeline: React.FC<HorsePipelineProps> = ({
           </svg>
         </div>
 
-        {/* Rząd 2: 5. Odpoczynek (3 msc) dokładnie pod 4. Odchowem */}
+        {/* Rząd 2: 5. Odpoczynek (pod Wyźrebieniem) oraz 6. Dostawa do skupu (pod Odchowem) */}
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_28px_minmax(0,1fr)_28px_minmax(0,1fr)_28px_minmax(0,1fr)] items-stretch gap-1.5">
-          <div className="md:col-start-7">
+          <div className="md:col-start-5">
             <LivestockStageCard
               stepNum={5}
               icon="⏸️"
@@ -268,6 +280,26 @@ export const HorsePipeline: React.FC<HorsePipelineProps> = ({
               hireButtonLabel="➕ Zatrudnij hodowcę"
               onAssign={(id) => handleAssign('rest', id)}
               onHireAndAssign={() => handleHireAndAssign('rest', 'breeder')}
+            />
+          </div>
+
+          <div className="md:col-start-7">
+            <LivestockStageCard
+              stepNum={6}
+              icon="💰"
+              title="Dostawa do skupu"
+              tooltipDesc="Sprzedaż dorosłych koni z grupy sprzedażowej oraz odbiór w Skupie Surowców Wiejskich przez Handlarza / Kupca."
+              requiredProfessionLabel="Handlarz / Kupiec"
+              badgeText={`£ ${(state.horseSalePrice ?? 85).toFixed(0)} / szt.`}
+              badgeVariant="emerald"
+              statusLine={`${saleHorses.length} szt. na sprzedaż`}
+              isCurrent={false}
+              assignedWorker={saleWorker || null}
+              eligibleWorkers={crew.filter((w) => w.profession === 'trader')}
+              selectPlaceholder="⚠️ [Wybierz kupca]"
+              hireButtonLabel="➕ Zatrudnij kupca"
+              onAssign={(id) => handleAssign('branch_sale', id)}
+              onHireAndAssign={() => handleHireAndAssign('branch_sale', 'trader')}
             />
           </div>
         </div>

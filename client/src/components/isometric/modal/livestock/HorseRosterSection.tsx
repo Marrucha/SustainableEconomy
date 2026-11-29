@@ -7,6 +7,49 @@ const HORSE_NAMES = [
   'Prince', 'Daisy', 'Winston', 'Hazel', 'Barney', 'Ruby', 'Chester', 'Rosie',
 ];
 
+const MALE_HORSE_NAMES = [
+  'Samson', 'Captain', 'Arthur', 'Duke', 'Prince', 'Winston', 'Barney', 'Chester',
+  'Nelson', 'Wellington', 'Wallace', 'Jasper', 'Oliver', 'Bruno', 'Major', 'Titan',
+  'Buster', 'Sterling', 'Alfred', 'Rex', 'Atlas', 'Victor', 'Thaddeus', 'Edward',
+];
+
+const FEMALE_HORSE_NAMES = [
+  'Duchess', 'Bella', 'Clover', 'Molly', 'Daisy', 'Hazel', 'Ruby', 'Rosie',
+  'Victoria', 'Eleanor', 'Clara', 'Beatrice', 'Florence', 'Grace', 'Mabel', 'Pearl',
+  'Violet', 'Lucy', 'Nelly', 'Poppy', 'Ivy', 'Sophie', 'Charlotte', 'Amelia',
+];
+
+export function pickNewHorseName(sex: 'male' | 'female', usedNames: string[]): string {
+  const pool = sex === 'male' ? MALE_HORSE_NAMES : FEMALE_HORSE_NAMES;
+  const used = new Set(usedNames.map((n) => n.trim().toLowerCase()));
+  const available = pool.filter((n) => !used.has(n.toLowerCase()));
+  if (available.length > 0) {
+    return available[Math.floor(Math.random() * available.length)];
+  }
+  const base = pool[Math.floor(Math.random() * pool.length)];
+  let suffix = 2;
+  while (used.has(`${base} ${suffix}`.toLowerCase())) {
+    suffix++;
+  }
+  return `${base} ${suffix}`;
+}
+
+export function resolveHorseDisplayName(
+  horse: Pick<HorseAnimal, 'id' | 'name' | 'sex'>
+): string {
+  if (horse.name && !horse.name.startsWith('Źrebię ')) {
+    return horse.name;
+  }
+  const pool = horse.sex === 'male' ? MALE_HORSE_NAMES : FEMALE_HORSE_NAMES;
+  let hash = 2166136261;
+  const src = `${horse.id}_${horse.name || ''}`;
+  for (let i = 0; i < src.length; i++) {
+    hash ^= src.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return pool[Math.abs(hash) % pool.length];
+}
+
 export const createDefaultHorsesList = (): HorseAnimal[] => {
   const list: HorseAnimal[] = [];
   for (let i = 0; i < 3; i++) {
@@ -77,7 +120,7 @@ export const HorseRosterSection: React.FC<HorseRosterSectionProps> = ({
           const foalMonths = h.ageMonths ?? (h.ageYears || 0) * 12;
           const ringPct = isFoal
             ? Math.min(100, Math.max(4, Math.round((foalMonths / 36) * 100)))
-            : Math.min(100, Math.max(6, Math.round((h.ageYears / 15) * 100)));
+            : Math.min(100, Math.max(6, Math.round((h.ageYears / 20) * 100)));
           const ringColor = isFoal ? '#22c55e' : '#ef4444';
 
           return (
@@ -87,7 +130,7 @@ export const HorseRosterSection: React.FC<HorseRosterSectionProps> = ({
               onMouseEnter={() => setHoveredId(h.id)}
               onMouseLeave={() => setHoveredId((cur) => (cur === h.id ? null : cur))}
             >
-              {/* Obwódka postępu: zielona dla źrebaka (0-3 lata), czerwona dla dorosłego konia (0-15 lat) */}
+              {/* Obwódka postępu: zielona dla źrebaka (0-3 lata), czerwona dla dorosłego konia (0-20 lat) */}
               <div
                 className="p-[2.5px] rounded-xl transition-all"
                 style={{
@@ -224,7 +267,7 @@ export const HorseRosterSection: React.FC<HorseRosterSectionProps> = ({
                         </span>
                       </span>
                       <span className="text-[10px] font-mono text-stone-300">
-                        {h.ageYears}/15 lat • ❤️{h.vitalityPercent ?? 100}%
+                        {h.ageYears}/20 lat • ❤️{h.vitalityPercent ?? 100}%
                       </span>
                     </div>
 

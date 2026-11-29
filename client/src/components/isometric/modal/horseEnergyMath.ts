@@ -1,7 +1,7 @@
 import { loadGameParameters } from '../admin/gameParameters';
 import type { HorseAnimal } from './livestock/livestockTypes';
 
-export const WORKING_HORSE_MAX_AGE_YEARS = 15;
+export const WORKING_HORSE_MAX_AGE_YEARS = 20;
 
 export function getHorseVitalityPercent(horse: HorseAnimal): number {
   if (horse.isDeceased) return 0;

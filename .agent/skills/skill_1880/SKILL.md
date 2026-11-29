@@ -89,9 +89,10 @@ Ten dokument definiuje jednolity standard techniczny i artystyczny dla wszystkic
    - Flood-fill z 4 krawędzi (`RGB >= 235`, `ptp <= 22`).
    - Oczyszczenie zamkniętych białych prześwitów (w płotach kutych, olinowaniu masztów, kratownicach żurawi, między gałęziami drzew, kloszach lamp) — z ochroną jasnych ścian (np. biała sterówka) i białego prania.
    - Dekontaminacja 1px obwódki (`halo`) wzdłuż krawędzi alfa.
-4. **Rektyfikacja osiowa (`b = 0`):**
+4. **Rektyfikacja osiowa (`b = 0`) i kontrola obcięcia:**
+   - Sprawdź granice `Bounding X` przed rektyfikacją: narożniki `L` i `R` **nie mogą dotykać ani być obcięte o krawędzie płótna** (`min_x >= 15`, `max_x <= 1008` w `1024×1024`). Jeśli są ucięte — wygeneruj ponownie z większym białym marginesem bocznym na szablonie (min. `96–104 px`).
    - Wyłącznie czyste skalowanie osiowe `X/Y` (`scale_y = 0.5000 / avg_slope`, **zero ścinania poziomego `b ≠ 0`**), aby wszystkie ściany, słupki płotu, kominy i maszty pozostały idealnie pionowe (`90°`).
-5. **Weryfikacja i wdrożenie:**
-   - Wyrenderuj `grid_verify_*.png` na ciemnym tle z siatką `2:1` i sprawdź wizualnie (`read_file`).
+5. **Weryfikacja na siatce `2:1` i wdrożenie:**
+   - Wyrenderuj `grid_verify_*.png` na ciemnym tle z siatką `2:1` i sprawdź wizualnie (`read_file`) — **wszystkie 4 rogi (`T`, `R`, `B`, `L`) oraz wszystkie 4 krawędzie działki muszą leżeć dokładnie na rombie siatki `2:1` (`avg_slope ≈ 0.5000`)**, bez wcięć, ucięć narożników ani białych prześwitów między elementami.
    - Zapisz `*_norm.png` i `*_rot90.png` w `client/public/sprites/assets_1880/`.
    - Zarejestruj w `useIsometricAssets.ts` (podbijając `?v=N`) oraz w odpowiednim katalogu (`urbanCatalog.ts` itd.) i zweryfikuj przez `npm run build` (`tsc -b && vite build`).

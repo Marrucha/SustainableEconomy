@@ -49,5 +49,7 @@ export function resolveRouteForSupplier(supplier?: WorldSupplierBuilding): Trans
 export function getTransportCompanies(
   allWorldBuildings: WorldSupplierBuilding[]
 ): WorldSupplierBuilding[] {
-  return allWorldBuildings.filter((b) => b.typeId === 'transport_company');
+  return allWorldBuildings.filter(
+    (b) => b.typeId === 'transport_company' || b.typeId === 'transport_company_municipal'
+  );
 }

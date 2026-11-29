@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { FarmAgronomist, FarmCrewMember } from '../farmGridTypes';
 import type { FlaxCycleStage, FlaxVariety } from './flaxTypes';
-import { FLAX_STAGE_LABELS, FLAX_VARIETIES } from './flaxTypes';
+import { FLAX_STAGE_LABELS } from './flaxTypes';
 
 export interface FlaxStageMeta {
   id: FlaxCycleStage;
@@ -47,8 +47,8 @@ export const FlaxStageCard: React.FC<FlaxStageCardProps> = ({
   enableFertilizing,
   enableWeeding,
   agronomist,
-  variety = 'wloknisty',
-  onChangeVariety,
+  variety: _variety = 'wloknisty',
+  onChangeVariety: _onChangeVariety,
   onAssignWorker,
   onToggleFertilizing,
   onToggleWeeding,
@@ -166,25 +166,14 @@ export const FlaxStageCard: React.FC<FlaxStageCardProps> = ({
       {stage.id === 'sowing' && (
         <div className="my-4 space-y-1.5 text-xs leading-[2.5]">
           <div className="flex items-center justify-between">
-            <span className="text-stone-400 text-[11px] leading-[2.5]">Odmiana lnu:</span>
+            <span className="text-stone-400 text-[11px] leading-[2.5]">Uprawa stała:</span>
             <span className="text-amber-300 font-bold text-[11px] font-mono leading-[2.5]">
-              {FLAX_VARIETIES[variety]?.name || 'Włóknisty'}
+              🌿 Len Włóknisty
             </span>
           </div>
-          <select
-            value={variety}
-            onChange={(e) => onChangeVariety && onChangeVariety(e.target.value as FlaxVariety)}
-            className="w-full bg-stone-950 border border-amber-500/60 rounded-lg p-1.5 px-2 text-amber-200 font-bold text-xs cursor-pointer leading-[2.5]"
-          >
-            {Object.values(FLAX_VARIETIES).map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.icon} {v.name}
-              </option>
-            ))}
-          </select>
-          <span className="text-[10px] text-rose-400 font-mono block mt-1 leading-[2.5]">
-            ⚠️ Zmiana odmiany kasuje obecny zapas w magazynie!
-          </span>
+          <div className="w-full bg-stone-950/80 border border-amber-500/40 rounded-lg p-1.5 px-2 text-amber-200 font-bold text-xs leading-[2.5]">
+            🌿 Len Włóknisty (stały zasiew)
+          </div>
         </div>
       )}
 

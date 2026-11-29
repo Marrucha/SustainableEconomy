@@ -11,6 +11,7 @@ import {
 import { computeFarmYieldSummary } from './farmYieldMath';
 import { loadGameParameters } from '../admin/gameParameters';
 import { FarmStageCard, type StageMeta } from './FarmStageCard';
+import { RURAL_PLANT_PIPELINES } from './ruralPlantPipelines';
 import { FarmPipelineArrow } from './FarmPipelineArrow';
 import { generateRandomEnglishName } from './englishNames';
 import type { UseGameClockReturn } from '../clock/useGameClock';
@@ -22,9 +23,12 @@ import {
 
 interface FarmCycleSnakeProps {
   state: FarmCapitalismState;
+  buildingTypeId?: string;
   attachedFieldsCount?: number;
   ownedHorsesCount?: number;
   ownedHorses?: HorseAnimal[];
+  ruralDepotTransportHired?: boolean;
+  onToggleRuralDepotTransport?: () => void;
   clock?: UseGameClockReturn;
   onUpdate: (updates: Partial<FarmCapitalismState>) => void;
 }
@@ -34,17 +38,20 @@ const STAGES_CONFIG: StageMeta[] = [
   { id: 'fertilizing', num: 2, label: 'Nawożenie Naturalne 1880', shortLabel: 'Nawożenie', icon: '🧪', desc: 'Opcjonalny obornik naturalny przed orką: 50% (+20% plonu) lub 100% (+30% plonu).', requiredProfessionLabel: 'Rolnik (Nawoziciel)', isOptional: true },
   { id: 'plowing', num: 3, label: 'Orka i Bruzdowanie', shortLabel: 'Orka', icon: '🚜', desc: 'Wiosenna orka wołowa/konna, wymieszanie obornika z glebą i przygotowanie pod wysiew.', requiredProfessionLabel: 'Rolnik (Oracz)' },
   { id: 'sowing', num: 4, label: 'Zasiew Zboża', shortLabel: 'Zasiew', icon: '🌱', desc: 'Precyzyjny wysiew ziarna w wyznaczone bruzdy siewne.', requiredProfessionLabel: 'Rolnik (Siewca)' },
-  { id: 'weeding', num: 5, label: 'Pielenie i Nawadnianie', shortLabel: 'Pielenie/Nawod.', icon: '🌿', desc: 'Opcjonalne pielenie ręczne (+5% plonu) oraz nawadnianie (+10% i pełna ochrona przed utratą plonu przy suszy).', requiredProfessionLabel: 'Rolnik (Pielarz/Nawad.)', isOptional: true },
-  { id: 'growing', num: 6, label: 'Wzrost pod Okiem Agronoma', shortLabel: 'Wzrost & Gleba', icon: '🌾', desc: 'Wegetacja łanu pod stałym nadzorem agronomicznym (Klasa M).', requiredProfessionLabel: 'Nadzór Agronoma' },
-  { id: 'harvesting', num: 7, label: 'Żniwa i Omłot Snopów', shortLabel: 'Żniwa', icon: '🌾', desc: 'Koszenie łanów sierpami, wiązanie snopków i omłot ziarna.', requiredProfessionLabel: 'Rolnik (Żniwiarz)' },
-  { id: 'storing_selling', num: 8, label: 'Młocka i Czyszczenie Ziarna', shortLabel: 'Młocka', icon: '🌾', desc: 'Jesienno-zimowy omłot zboża i przygotowanie ziarna do złożenia w magazynie 1 stycznia.', requiredProfessionLabel: 'Kupiec / Sprzedawca' },
+  { id: 'growing', num: 5, label: 'Wzrost pod Okiem Agronoma', shortLabel: 'Wzrost & Gleba', icon: '🌾', desc: 'Wegetacja łanu pod stałym nadzorem agronomicznym (Klasa M).', requiredProfessionLabel: 'Nadzór Agronoma' },
+  { id: 'harvesting', num: 6, label: 'Żniwa i Omłot Snopów', shortLabel: 'Żniwa', icon: '🌾', desc: 'Koszenie łanów sierpami, wiązanie snopków i omłot ziarna.', requiredProfessionLabel: 'Rolnik (Żniwiarz)' },
+  { id: 'storing_selling', num: 7, label: 'Młocka i Czyszczenie Ziarna', shortLabel: 'Młocka', icon: '🌾', desc: 'Jesienny omłot zboża i przygotowanie ziarna do złożenia w spichlerzu.', requiredProfessionLabel: 'Rolnik (Młocka)' },
+  { id: 'selling', num: 8, label: 'Dostawa do skupu', shortLabel: 'Dostawa do skupu', icon: '🚚', desc: 'Dostawa nadwyżek plonu ze spichlerza ponad rezerwę zasiewową do miejskiego skupu i w kontraktach.', requiredProfessionLabel: 'Kupiec / Sprzedawca' },
 ];
 
 export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
   state,
+  buildingTypeId,
   attachedFieldsCount = 0,
   ownedHorsesCount = 0,
   ownedHorses,
+  ruralDepotTransportHired = false,
+  onToggleRuralDepotTransport,
   clock,
   onUpdate,
 }) => {
@@ -58,7 +65,7 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
 
   const clockDate = clock ? clock.date : internalDate;
 
-  const yieldSummary = computeFarmYieldSummary(state, attachedFieldsCount, false, ownedHorsesCount, ownedHorses);
+  const yieldSummary = computeFarmYieldSummary(state, attachedFieldsCount, false, ownedHorsesCount, ownedHorses, buildingTypeId);
   const {
     totalHectares,
     cultivatedHectares,
@@ -72,21 +79,17 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
     agronomistBonusPct,
     farmerBonusPct,
     fertilizerBonusPct,
-    weedingBonusPct,
     irrigationBonusPct,
     totalBonusPct,
     totalYieldKg,
     hasFertWorker,
-    hasWeedWorker,
   } = yieldSummary;
   const selectedCrop = CROPS_CONFIG[state.cropType || 'pszenica'];
 
   const effectiveFertLevel: FertilizingLevel = !state.enableFertilizing ? 0 : (state.fertilizingLevel ?? 100);
   const seedCost = state.seedSource === 'market' ? 22 : 0;
   const fertCost = hasFertWorker ? (effectiveFertLevel === 100 ? 14 : effectiveFertLevel === 50 ? 7 : 0) : 0;
-  const sprayCost = hasWeedWorker
-    ? (state.enableWeeding ? 9 : 0) + (state.enableIrrigation ? Math.round(8 * totalHectares) : 0)
-    : 0;
+  const sprayCost = state.enableIrrigation ? Math.round(8 * totalHectares) : 0;
   const crewLaborCost = (state.crew || []).reduce((acc, w) => acc + w.wageDaily, 0);
   const agronomistCost = getHiredAgronomistsCount(state.agronomist) * state.agronomist.wageDaily;
   const siloStorageCostGbp = getGrainSiloDailyCostPence(state.siloLevel) / 100;
@@ -130,35 +133,42 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
     if (scheduledStage === 'fertilizing' && (!state.enableFertilizing || !hasFertWorker || !hasEnoughManure)) {
       scheduledStage = 'plowing';
     }
-    if (scheduledStage === 'weeding' && (!state.enableWeeding || !hasWeedWorker)) {
-      scheduledStage = 'growing';
-    }
 
     if (scheduledStage !== state.currentStage) {
       onUpdate({ currentStage: scheduledStage });
     }
-  }, [clock, clockDate.month, isReady, state.enableFertilizing, state.enableWeeding, state.enableIrrigation, hasFertWorker, hasWeedWorker, hasEnoughManure]);
+  }, [clock, clockDate.month, isReady, state.enableFertilizing, state.enableIrrigation, hasFertWorker, hasEnoughManure]);
 
   const FARM_FIELD_STAGES: FarmCycleStage[] = [
     'plowing',
     'sowing',
     'fertilizing',
-    'weeding',
     'harvesting',
+    'storing_selling',
   ];
+  const FARM_TRADE_STAGES: FarmCycleStage[] = ['seed_intake', 'selling'];
 
   const handleAssignWorkerToStage = (stage: FarmCycleStage, workerId: string) => {
     if (!workerId) return;
     const updated = { ...(state.stageAssignments || {}) };
     const worker = (state.crew || []).find((w) => w.id === workerId);
     const isFieldRole = worker?.profession === 'farmer' || worker?.profession === 'all_rounder';
+    const isTradeRole = worker?.profession === 'merchant' || worker?.profession === 'all_rounder';
     const isFieldStage = FARM_FIELD_STAGES.includes(stage);
+    const isTradeStage = FARM_TRADE_STAGES.includes(stage);
     const alreadyInAnyFieldStage = FARM_FIELD_STAGES.some((st) =>
+      getStageAssignedWorkerIds(updated, st).includes(workerId)
+    );
+    const alreadyInAnyTradeStage = FARM_TRADE_STAGES.some((st) =>
       getStageAssignedWorkerIds(updated, st).includes(workerId)
     );
 
     const targetStages =
-      isFieldRole && isFieldStage && !alreadyInAnyFieldStage ? FARM_FIELD_STAGES : [stage];
+      isFieldRole && isFieldStage && !alreadyInAnyFieldStage
+        ? FARM_FIELD_STAGES
+        : isTradeRole && isTradeStage && !alreadyInAnyTradeStage
+        ? FARM_TRADE_STAGES
+        : [stage];
 
     let changed = false;
     for (const targetStage of targetStages) {
@@ -184,8 +194,9 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
     onUpdate({ stageAssignments: updated });
   };
 
+  const stagesConfig = (buildingTypeId && RURAL_PLANT_PIPELINES[buildingTypeId]) || STAGES_CONFIG;
   const getStageProps = (stageId: FarmCycleStage) => {
-    const stage = STAGES_CONFIG.find((s) => s.id === stageId)!;
+    const stage = stagesConfig.find((s) => s.id === stageId)!;
     const isCurrent = state.currentStage === stage.id;
     const crew = state.crew || [];
     const assignedIds = getStageAssignedWorkerIds(state.stageAssignments, stage.id);
@@ -197,9 +208,7 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
     const hasWorker = assignedWorkers.some((w) => canWorkerHandleStage(w, stage.id));
 
     // KROKI OPCJONALNE: są wyłączone/pominięte TYLKO wtedy, gdy gracz odznaczy checkbox!
-    const isOptionalAndDisabled =
-      (stage.id === 'fertilizing' && !state.enableFertilizing) ||
-      (stage.id === 'weeding' && !state.enableWeeding);
+    const isOptionalAndDisabled = stage.id === 'fertilizing' && !state.enableFertilizing;
 
     // Tylko etapy bazowe mogą być uznane za brakujące (blokujące)
     const isMissing = !stage.isOptional && stage.id !== 'growing' && !hasWorker;
@@ -224,9 +233,13 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
       manureRequiredKg,
       agronomist: state.agronomist,
       cropType: state.cropType || 'pszenica',
+      buildingTypeId,
       currentFarmStage: state.currentStage,
       growingWeather: state.growingWeather,
       harvestWeather: state.harvestWeather,
+      hasHorses: ownedHorsesCount > 0,
+      ruralDepotTransportHired,
+      onToggleRuralDepotTransport,
       grainSalePricePerTon: state.grainSalePricePerTon ?? selectedCrop.marketPricePerTon,
       onChangeGrainSalePrice: (pricePerTon: number) => onUpdate({ grainSalePricePerTon: pricePerTon }),
       onChangeCropType: (newCrop: CropType) => {
@@ -301,7 +314,27 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
       <div className="bg-stone-950/90 border border-amber-500/40 rounded-2xl px-3.5 py-2 shadow-xl space-y-1.5">
         <div className="flex items-center justify-between text-xs leading-tight gap-2 flex-wrap">
           <span className="font-bold text-amber-200 uppercase tracking-wide flex items-center gap-1.5 py-0.5">
-            <span>{selectedCrop.icon}</span> Postęp Uprawy: {selectedCrop.name} (Zasiew ➔ Żniwa)
+            <span>
+              {buildingTypeId === 'rubber_plantation'
+                ? '🌳'
+                : buildingTypeId === 'tobacco_plantation'
+                ? '🍂'
+                : buildingTypeId === 'cotton_plantation'
+                ? '☁️'
+                : buildingTypeId === 'sugar_beet_farm'
+                ? '🎋'
+                : selectedCrop.icon}
+            </span>{' '}
+            Postęp Uprawy:{' '}
+            {buildingTypeId === 'rubber_plantation'
+              ? 'Kauczuk naturalny (Zbiór ➔ Wędzenie)'
+              : buildingTypeId === 'tobacco_plantation'
+              ? 'Tytoń szlachetny (Sadzenie ➔ Suszenie)'
+              : buildingTypeId === 'cotton_plantation'
+              ? 'Bawełna włóknista (Siew ➔ Odziarnianie)'
+              : buildingTypeId === 'sugar_beet_farm'
+              ? 'Trzcina cukrowa (Sadzenie ➔ Tłoczenie)'
+              : `${selectedCrop.name} (Zasiew ➔ Żniwa)`}
           </span>
           <div className="flex items-center gap-2">
             {isReady ? (
@@ -352,7 +385,16 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
       <div className="bg-stone-950/95 border border-stone-800 rounded-2xl px-2.5 py-1.5 space-y-0.5 shadow-2xl">
         <div className="flex items-center justify-between px-1">
           <span className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 py-0.5">
-            <span>🐍</span> Rurociąg Produkcji Zboża (Krok po Kroku)
+            <span>🐍</span>{' '}
+            {buildingTypeId === 'rubber_plantation'
+              ? 'Rurociąg Produkcji Kauczuku (Krok po Kroku)'
+              : buildingTypeId === 'tobacco_plantation'
+              ? 'Rurociąg Produkcji Tytoniu (Krok po Kroku)'
+              : buildingTypeId === 'cotton_plantation'
+              ? 'Rurociąg Produkcji Bawełny (Krok po Kroku)'
+              : buildingTypeId === 'sugar_beet_farm'
+              ? 'Rurociąg Produkcji Trzciny Cukrowej (Krok po Kroku)'
+              : 'Rurociąg Produkcji Zboża (Krok po Kroku)'}
           </span>
           <span className="font-mono text-[10px] text-stone-400">
             Zakończone zbiory: <strong className="text-amber-300">{state.totalCyclesCompleted}</strong>
@@ -393,7 +435,7 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
           <div className="col-start-7 flex justify-center">
             <FarmPipelineArrow
               direction="down"
-              status={!state.enableWeeding || !hasWeedWorker ? 'optional_bypassed' : isReady ? 'ready' : 'blocked'}
+              status={isReady ? 'ready' : 'blocked'}
               isActivePulse={state.currentStage === 'sowing'}
             />
           </div>
@@ -401,6 +443,14 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
 
         {/* RZĄD 2 (KROKI 8 ◄◄── 7 ◄◄── 6 ◄◄── 5) */}
         <div className="grid grid-cols-1 md:grid-cols-[1fr_28px_1fr_28px_1fr_28px_1fr] items-stretch gap-1.5">
+          <FarmStageCard {...getStageProps('selling')} />
+          <div className="hidden md:flex items-center">
+            <FarmPipelineArrow
+              direction="left"
+              status={isReady ? 'ready' : 'blocked'}
+              isActivePulse={state.currentStage === 'storing_selling'}
+            />
+          </div>
           <FarmStageCard {...getStageProps('storing_selling')} />
           <div className="hidden md:flex items-center">
             <FarmPipelineArrow
@@ -418,14 +468,6 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
             />
           </div>
           <FarmStageCard {...getStageProps('growing')} />
-          <div className="hidden md:flex items-center">
-            <FarmPipelineArrow
-              direction="left"
-              status={!state.enableWeeding || !hasWeedWorker ? 'optional_bypassed' : isReady ? 'ready' : 'blocked'}
-              isActivePulse={state.currentStage === 'weeding'}
-            />
-          </div>
-          <FarmStageCard {...getStageProps('weeding')} />
         </div>
       </div>
 
@@ -434,25 +476,36 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
         <div className="flex flex-wrap items-center gap-5">
           <div>
             <span className="text-stone-400 block text-[11px]">
-              Wysiew ({cultivatedHectares} / {totalHectares} ha • {fieldFarmersCount} roln. / limit {farmerCapacityHa} ha):
+              {buildingTypeId === 'rubber_plantation'
+                ? `Zbiór lateksu (${cultivatedHectares} / ${totalHectares} ha • ${fieldFarmersCount} plant. / limit ${farmerCapacityHa} ha):`
+                : `Wysiew (${cultivatedHectares} / ${totalHectares} ha • ${fieldFarmersCount} roln. / limit ${farmerCapacityHa} ha):`}
             </span>
             <div className="flex flex-wrap items-center gap-2">
-              <strong className="text-sky-300 font-mono text-sm font-bold">{seedRequiredKg} kg</strong>
-              {yieldSummary.seedCoveragePercent < 100 && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-500/40 font-mono font-bold">
-                  ⚠️ Obsiano tylko {yieldSummary.seedCoveragePercent}% ({yieldSummary.seedsAvailableKg} / {seedRequiredKg} kg)
-                </span>
+              {buildingTypeId === 'rubber_plantation' ? (
+                <strong className="text-sky-300 font-mono text-sm font-bold">
+                  Narzędzi wystarczy na zbiór z {cultivatedHectares.toFixed(1)} ha
+                </strong>
+              ) : (
+                <>
+                  <strong className="text-sky-300 font-mono text-sm font-bold">{seedRequiredKg} kg</strong>
+                  {yieldSummary.seedCoveragePercent < 100 && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-500/40 font-mono font-bold">
+                      ⚠️ Obsiano tylko {yieldSummary.seedCoveragePercent}% ({yieldSummary.seedsAvailableKg} / {seedRequiredKg} kg)
+                    </span>
+                  )}
+                </>
               )}
               {cultivatedHectares < totalHectares && (
                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-950/70 text-rose-300 border border-rose-500/40 font-mono">
-                  ⚠️ Nieobsiane/niezebrane: {Math.max(0, totalHectares - cultivatedHectares).toFixed(1)} ha ({acreageEfficiencyPct}% plon • {harvestQualityPercent}% jak.)
+                  ⚠️ {buildingTypeId === 'rubber_plantation' ? 'Niezebrane' : 'Nieobsiane/niezebrane'}:{' '}
+                  {Math.max(0, totalHectares - cultivatedHectares).toFixed(1)} ha ({acreageEfficiencyPct}% plon • {harvestQualityPercent}% jak.)
                 </span>
               )}
             </div>
           </div>
           <div className="leading-[2.5]">
             <span className="text-stone-400 block text-[11px] leading-[2.5]">
-              Przewidywany plon {totalBonusPct > 0 ? `(+${totalBonusPct}%: Agr +${agronomistBonusPct}%, Rol +${farmerBonusPct}%, Naw +${fertilizerBonusPct}%, Piel/Woda +${weedingBonusPct + irrigationBonusPct}%)` : ''}:
+              Przewidywany plon {totalBonusPct > 0 ? `(+${totalBonusPct}%: Agr +${agronomistBonusPct}%, Rol +${farmerBonusPct}%, Naw +${fertilizerBonusPct}%, Woda +${irrigationBonusPct}%)` : ''}:
             </span>
             <div className="flex items-center gap-2">
               <strong className="text-amber-300 font-mono text-sm font-bold">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { BuildingState, PlacedBuilding } from '../types';
 import type { FarmCapitalismState } from './farmGridTypes';
 import { createDefaultFarmCapitalismState } from './farmGridTypes';
@@ -12,6 +12,7 @@ interface FarmSectionProps {
   building?: PlacedBuilding;
   buildingState: BuildingState;
   businessTab: 'production' | 'energy';
+  focusSubTab?: { tab: 'energy' | 'crew'; seq: number } | null;
   hasGreenRelief: boolean;
   attachedFieldsCount?: number;
   allWorldBuildings?: WorldSupplierBuilding[];
@@ -27,6 +28,7 @@ export const FarmSection: React.FC<FarmSectionProps> = ({
   building,
   buildingState,
   businessTab,
+  focusSubTab,
   hasGreenRelief,
   attachedFieldsCount = 0,
   allWorldBuildings = [],
@@ -38,6 +40,11 @@ export const FarmSection: React.FC<FarmSectionProps> = ({
   onUpdateState,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'snake' | 'crew' | 'energy'>('snake');
+  useEffect(() => {
+    if (focusSubTab) {
+      setActiveSubTab(focusSubTab.tab);
+    }
+  }, [focusSubTab?.seq]);
   const hasEnergy = (buildingState.ownedHorses?.length ?? 0) >= 1;
 
   const rawCap = buildingState.farmCapitalism;
@@ -54,9 +61,25 @@ export const FarmSection: React.FC<FarmSectionProps> = ({
       const firstFarmer = updates.crew.find(
         (w) => w.profession === 'farmer' || w.profession === 'all_rounder'
       );
+      const baseTitleMap: Record<string, string> = {
+        rubber_plantation: 'Plantacja kauczuku',
+        tobacco_plantation: 'Plantacja tytoniu',
+        cotton_plantation: 'Plantacja bawełny',
+        sugar_beet_farm: 'Plantacja trzciny cukrowej',
+      };
+      const baseTitle = baseTitleMap[building.typeId] || 'Farma zbożowa';
+
       if (!hadFarmer && firstFarmer) {
-        const uniqueName = resolveUniqueFarmName('Farma zbożowa', firstFarmer.name, allWorldBuildings, building.id);
+        const uniqueName = resolveUniqueFarmName(baseTitle, firstFarmer.name, allWorldBuildings, building.id);
         onRenameBuilding(building.id, uniqueName);
+      } else if (
+        building.typeId !== 'wheat_farm' &&
+        building.name.startsWith('Farma zbożowa')
+      ) {
+        onRenameBuilding(
+          building.id,
+          building.name.replace(/^Farma zbożowa/, baseTitle)
+        );
       }
     }
     const nextState: FarmCapitalismState = {
@@ -141,9 +164,14 @@ export const FarmSection: React.FC<FarmSectionProps> = ({
       {activeSubTab === 'snake' && (
         <FarmCycleSnake
           state={farmCap}
+          buildingTypeId={building?.typeId}
           attachedFieldsCount={attachedFieldsCount}
           ownedHorsesCount={(buildingState.ownedHorses || []).filter((h) => !h.isDeceased).length}
           ownedHorses={buildingState.ownedHorses}
+          ruralDepotTransportHired={Boolean(buildingState.ruralDepotTransportHired)}
+          onToggleRuralDepotTransport={() =>
+            onUpdateState({ ruralDepotTransportHired: !buildingState.ruralDepotTransportHired })
+          }
           clock={clock}
           onUpdate={handleUpdateFarmCap}
         />

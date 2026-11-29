@@ -182,7 +182,7 @@ export interface HorseAnimal {
   id: string;
   name: string;
   sex?: 'male' | 'female'; // 'male' = Ogier (♂), 'female' = Klacz (♀)
-  ageYears: number; // 0..14 (po ukończeniu 15 lat znika z gry)
+  ageYears: number; // 0..19 (po ukończeniu 20 lat znika z gry)
   ageMonths?: number; // Indywidualny wiek źrebaka w miesiącach (0..36)
   group: 'breeding' | 'growth' | 'sale';
   postGrowthTarget: 'sale' | 'breeding';

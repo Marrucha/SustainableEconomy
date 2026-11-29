@@ -335,7 +335,7 @@ export function expandCityTerrainSide(
       nextRoadTypes[`${kx},${ky + rowsToAdd}`] = val;
     }
 
-    // Nowe wiersze na górze (0 .. rowsToAdd - 1) — morze szerokości 2 kratek (x=0,1), nabrzeże x=2, x>=3 trawa/drogi
+    // Nowe wiersze na górze (0 .. rowsToAdd - 1) — morze szerokości 3 kratek (x=-1,0,1), plaża x=2, x>=3 trawa/drogi
     for (let y = 0; y < rowsToAdd; y++) {
       for (let x = 0; x < gridSizeX; x++) {
         const isExtendedRoad = x >= 3 && terrainTiles[`${x},0`] === 'road';

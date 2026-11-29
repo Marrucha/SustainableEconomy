@@ -75,10 +75,10 @@ export const ORCHARD_STAGE_LABELS: Record<
     desc: 'Ręczne zrywanie dojrzałych owoców z drewnianych drabin do wiklinowych koszy i skrzyń.',
   },
   storing_selling: {
-    label: 'Tłocznia i Rynek',
-    icon: '🧃',
+    label: 'Dostawa do skupu',
+    icon: '🚚',
     season: 'Jesień / Zima (Październik-Grudzień)',
-    desc: 'Tłoczenie tradycyjnego cydru/soku, skrzynkowanie deserowych owoców i zbyt na rynku miejskim.',
+    desc: 'Sortowanie, pakowanie owoców w skrzynki i dostawa do miejskiego skupu oraz w kontraktach.',
   },
 };
 

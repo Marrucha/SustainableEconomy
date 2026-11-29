@@ -68,7 +68,7 @@ export const LivestockFinanceSummary: React.FC<LivestockFinanceSummaryProps> = (
     const cattlePrice = ls.cattleSalePrice ?? 65;
     const sheepPrice = ls.sheepSalePrice ?? 28;
     const baseHorsePrice = ls.horseSalePrice ?? 85;
-    const horseAges = Array.from({ length: 15 }, (_, i) => i); // 0..14 lat
+    const horseAges = Array.from({ length: 20 }, (_, i) => i); // 0..19 lat
 
     const productRows = [
       {
@@ -187,6 +187,7 @@ export const LivestockFinanceSummary: React.FC<LivestockFinanceSummaryProps> = (
               </thead>
               <tbody>
                 {horseAges.map((age) => {
+                  const isFoal = age < 3;
                   const defaultForAge = getDefaultHorsePriceForAge(age, baseHorsePrice);
                   const currentVal = ls.horsePricesByAge?.[age] ?? defaultForAge;
                   return (
@@ -195,29 +196,35 @@ export const LivestockFinanceSummary: React.FC<LivestockFinanceSummaryProps> = (
                         {age} {formatYearsWord(age)}
                       </td>
                       <td className="py-1.5 px-3 text-stone-300">
-                        {age < 3 ? 'Źrebak (odchów)' : age <= 10 ? 'Koń roboczy (pełnia sił)' : 'Koń starszy'}
+                        {isFoal ? 'Źrebak (odchów)' : age <= 10 ? 'Koń roboczy (pełnia sił)' : 'Koń starszy'}
                       </td>
-                      <td className="py-1.5 px-3 text-stone-400">£ {defaultForAge}</td>
+                      <td className="py-1.5 px-3 text-stone-400">
+                        {isFoal ? '—' : `£ ${defaultForAge}`}
+                      </td>
                       <td className="py-1.5 px-3">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-emerald-400 font-bold">£</span>
-                          <input
-                            type="number"
-                            min={10}
-                            step={1}
-                            value={currentVal}
-                            onChange={(e) => {
-                              const nextVal = Math.max(10, Number(e.target.value) || 10);
-                              updateLs({
-                                horsePricesByAge: {
-                                  ...(ls.horsePricesByAge || {}),
-                                  [age]: nextVal,
-                                },
-                              });
-                            }}
-                            className="w-24 bg-stone-950 border border-stone-700 focus:border-sky-500 rounded-lg px-2 py-1 text-xs font-mono text-emerald-300 font-bold outline-none"
-                          />
-                        </div>
+                        {isFoal ? (
+                          <span className="text-[11px] text-stone-500 italic">Odchów (nie na sprzedaż)</span>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-emerald-400 font-bold">£</span>
+                            <input
+                              type="number"
+                              min={10}
+                              step={1}
+                              value={currentVal}
+                              onChange={(e) => {
+                                const nextVal = Math.max(10, Number(e.target.value) || 10);
+                                updateLs({
+                                  horsePricesByAge: {
+                                    ...(ls.horsePricesByAge || {}),
+                                    [age]: nextVal,
+                                  },
+                                });
+                              }}
+                              className="w-24 bg-stone-950 border border-stone-700 focus:border-sky-500 rounded-lg px-2 py-1 text-xs font-mono text-emerald-300 font-bold outline-none"
+                            />
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );
@@ -491,7 +498,7 @@ export const LivestockFinanceSummary: React.FC<LivestockFinanceSummaryProps> = (
                         <strong>{count}</strong> {formatHorsesWord(count)}
                       </td>
                       <td className="py-1.5 px-3 text-stone-400">
-                        {age < 3 ? 'Źrebaki (wzrost)' : 'Dorosłe (max 15 lat)'}
+                        {age < 3 ? 'Źrebaki (wzrost)' : 'Dorosłe (max 20 lat)'}
                       </td>
                     </tr>
                   ))}
@@ -530,7 +537,7 @@ export const LivestockFinanceSummary: React.FC<LivestockFinanceSummaryProps> = (
                             <span className="text-pink-300">♀ Klacz</span>
                           )}
                         </td>
-                        <td className="py-1.5 px-3 text-amber-300">{h.ageYears} / 15 lat</td>
+                        <td className="py-1.5 px-3 text-amber-300">{h.ageYears} / 20 lat</td>
                         <td className="py-1.5 px-3 text-stone-300">
                           {h.group === 'breeding' ? 'Rozród' : h.group === 'growth' ? 'Wzrost' : 'Sprzedaż'}
                         </td>

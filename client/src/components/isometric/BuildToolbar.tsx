@@ -18,6 +18,7 @@ interface BuildToolbarProps {
 
 const PUBLIC_TYPE_IDS = new Set([
   'town_hall',
+  'transport_company_municipal',
   'trade_school',
   'university',
   'oak',
@@ -40,6 +41,7 @@ const PUBLIC_TYPE_IDS = new Set([
   'public_baths',
   'public_library',
   'railway_station',
+  'slums_east_end',
 ]);
 
 const CRAFT_TYPE_IDS = new Set([
@@ -53,6 +55,7 @@ const CRAFT_TYPE_IDS = new Set([
   'grocery_shop',
   'clothing_shop',
   'building_depot',
+  'rural_depot',
   'transport_company',
   'tenement_workers',
   'tenement_middle',

@@ -6,6 +6,10 @@ import {
   hasBuildingPlacementCollision,
 } from './cityAutoGrowth';
 import {
+  applyDirtRoadTiles,
+  computeShortestDirtRoadToCity,
+} from './ruralAutoRoad';
+import {
   isPasture,
   canPlacePasture,
   isWheatField,
@@ -20,6 +24,8 @@ import {
   canPlaceCottonField,
   isTobaccoField,
   canPlaceTobaccoField,
+  isSugarCaneField,
+  canPlaceSugarCaneField,
   isBuildingAdjacentToRoad,
   canDemolishBuildingWithPastureRules,
 } from './pastureTopology';
@@ -142,6 +148,9 @@ export function useCityActions(p: UseCityActionsParams) {
     if (isTobaccoField(item.typeId) && !canPlaceTobaccoField(coord, curSizeX, curSizeY, placedBuildings)) {
       return false;
     }
+    if (isSugarCaneField(item.typeId) && !canPlaceSugarCaneField(coord, curSizeX, curSizeY, placedBuildings)) {
+      return false;
+    }
 
     // 2b. Zakaz stykania się różnych typów budynków mieszkalnych (min. 1 kratka odstępu)
     if (
@@ -166,8 +175,10 @@ export function useCityActions(p: UseCityActionsParams) {
       isHopField(item.typeId) ||
       isRubberField(item.typeId) ||
       isCottonField(item.typeId) ||
-      isTobaccoField(item.typeId);
+      isTobaccoField(item.typeId) ||
+      isSugarCaneField(item.typeId);
     const isRoadExempt =
+      mapType === 'rural' ||
       isRoadItem ||
       isAgriculturalModule ||
       item.typeId === 'city_miniature' ||
@@ -281,6 +292,21 @@ export function useCityActions(p: UseCityActionsParams) {
           cost: item.cost,
         },
       ]);
+
+      if (mapType === 'rural' && !isAgriculturalModule && item.typeId !== 'city_miniature') {
+        const roadResult = computeShortestDirtRoadToCity({
+          buildingCoord: coord,
+          sizeX: curSizeX,
+          sizeY: curSizeY,
+          placedBuildings,
+          terrainTiles,
+          gridSizeX,
+          gridSizeY,
+          minWaterX,
+        });
+        applyDirtRoadTiles(roadResult, setTerrainTiles, setRoadOrientations, setRoadTypes);
+      }
+
       setGold((g) => g - item.cost);
       return true;
     }

@@ -1,6 +1,9 @@
 import { CATALOG } from './catalog';
 import type { PlacedBuilding, BuildingState } from './types';
 import type { GameDate } from './clock/gameClockTypes';
+import { countAttachedPastures } from './pastureTopology';
+import { getCurrentCompanyLogo } from './modal/industrySupplyConfig';
+import { PUBLIC_OR_INFRA_IDS } from './modal/MyCompanyModal';
 import { renderFarmProgressOverlay } from './farmOverlayRenderer';
 import { renderLivestockProgressOverlay } from './livestockOverlayRenderer';
 import { renderOrchardProgressOverlay } from './orchardOverlayRenderer';
@@ -18,6 +21,7 @@ export interface ProgressOverlaysParams {
   buildingsState?: Record<string, BuildingState>;
   clockDate?: GameDate;
   mouseWorldPos?: { x: number; y: number } | null;
+  assets?: Record<string, HTMLImageElement>;
 }
 
 export function renderBuildingProgressOverlays(p: ProgressOverlaysParams) {
@@ -32,6 +36,8 @@ export function renderBuildingProgressOverlays(p: ProgressOverlaysParams) {
       const scale = currentPlotWidth / catItem.baseWidth;
       const bottomY = (bldg.x + bldg.sizeX + (bldg.y + bldg.sizeY)) * (tileH / 2);
       const drawY = bottomY - catItem.anchorNormY * scale;
+      const topPlotY = (bldg.x + bldg.y) * (tileH / 2);
+      const labelY = topPlotY - Math.min(42, Math.max(12, (topPlotY - drawY) * 0.45));
 
       renderFarmProgressOverlay({
         ctx,
@@ -40,6 +46,7 @@ export function renderBuildingProgressOverlays(p: ProgressOverlaysParams) {
         tileW,
         tileH,
         drawY,
+        labelBottomY: labelY + 8,
         farmState: buildingsState?.[bldg.id]?.farmCapitalism,
         ownedHorsesCount: buildingsState?.[bldg.id]?.ownedHorses?.length ?? 0,
         clockDate,
@@ -99,6 +106,8 @@ export function renderBuildingProgressOverlays(p: ProgressOverlaysParams) {
       const scale = currentPlotWidth / (catItem.baseWidth || 1095);
       const bottomY = (bldg.x + bldg.sizeX + (bldg.y + bldg.sizeY)) * (tileH / 2);
       const drawY = bottomY - catItem.anchorNormY * scale;
+      const topPlotY = (bldg.x + bldg.y) * (tileH / 2);
+      const labelY = topPlotY - Math.min(42, Math.max(12, (topPlotY - drawY) * 0.45));
 
       renderLivestockProgressOverlay({
         ctx,
@@ -107,9 +116,12 @@ export function renderBuildingProgressOverlays(p: ProgressOverlaysParams) {
         tileW,
         tileH,
         drawY,
+        labelBottomY: labelY + 8,
         livestockState: buildingsState?.[bldg.id]?.livestockState,
+        attachedPasturesCount: countAttachedPastures(bldg, placedBuildings),
         clockDate,
         mouseWorldPos,
+        horseThumb: p.assets?.horse_pasture_thumb,
       });
     }
 
@@ -244,6 +256,39 @@ export function renderBuildingProgressOverlays(p: ProgressOverlaysParams) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, centerX, labelY + 0.5);
+
+        // Logo firmy nad nazwą budynku (brak dla budynków publicznych i infrastruktury)
+        const isPublicBuilding =
+          PUBLIC_OR_INFRA_IDS.has(bldg.typeId) ||
+          bldg.typeId.endsWith('_field') ||
+          bldg.typeId.startsWith('pasture_');
+        if (!isPublicBuilding) {
+          const logoIcon = getCurrentCompanyLogo();
+          const badgeSize = 26;
+          const badgeX = centerX - badgeSize / 2;
+          const badgeY = boxY - badgeSize - 4;
+
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+          ctx.shadowBlur = 4;
+          ctx.shadowOffsetY = 1;
+          ctx.fillStyle = 'rgba(24, 19, 14, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(badgeX, badgeY, badgeSize, badgeSize, 7);
+          ctx.fill();
+
+          ctx.shadowColor = 'transparent';
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.strokeStyle = 'rgba(207, 161, 84, 0.8)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          ctx.font = '16px "Segoe UI Emoji", "Apple Color Emoji", system-ui, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(logoIcon, centerX, badgeY + badgeSize / 2 + 0.5);
+        }
         ctx.restore();
       }
     }

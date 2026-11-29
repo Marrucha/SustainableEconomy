@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import type { PlacedBuilding, BuildingState } from './types';
 import { HorseMaintenanceWarningModal } from './modal/HorseMaintenanceWarningModal';
-import { canDemolishBuildingWithPastureRules, countAttachedWheatFields, findConnectedWheatFarm } from './pastureTopology';
+import { canDemolishBuildingWithPastureRules, countAttachedRuralPlantFields, doRectanglesShareEdge } from './pastureTopology';
 import { FarmSection } from './modal/FarmSection';
 import { FarmStorageBins } from './modal/FarmStorageBins';
 import { createDefaultFarmCapitalismState } from './modal/farmGridTypes';
@@ -50,6 +50,7 @@ import { computeFactoryStaffMetrics } from './modal/industryStaffMath';
 import { computeMonthlyProductionUnits } from './modal/industryContracts';
 import { computeProductionChecklist } from './modal/productionChecklist';
 import { BusinessSummaryTab } from './modal/BusinessSummaryTab';
+import { RuralDepotModal } from './modal/RuralDepotModal';
 
 interface BuildingModalProps {
   building: PlacedBuilding;
@@ -84,36 +85,54 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
   onClose,
   onDemolish,
 }) => {
+  const FIELD_ADDON_META: Record<string, { parentTypeId: string; fallbackName: string; icon: string }> = {
+    wheat_field: { parentTypeId: 'wheat_farm', fallbackName: 'Farmy Zbożowej', icon: '🌾' },
+    flax_field: { parentTypeId: 'flax_farm', fallbackName: 'Plantacji Lnu', icon: '🌿' },
+    hop_field: { parentTypeId: 'hop_farm', fallbackName: 'Farmy Chmielu', icon: '🍺' },
+    rubber_field: { parentTypeId: 'rubber_plantation', fallbackName: 'Plantacji Kauczuku', icon: '🌳' },
+    cotton_field: { parentTypeId: 'cotton_plantation', fallbackName: 'Plantacji Bawełny', icon: '☁️' },
+    tobacco_field: { parentTypeId: 'tobacco_plantation', fallbackName: 'Plantacji Tytoniu', icon: '🍂' },
+    sugar_cane_field: { parentTypeId: 'sugar_beet_farm', fallbackName: 'Plantacji Trzciny Cukrowej', icon: '🎋' },
+  };
+  const fieldAddonMeta = FIELD_ADDON_META[building.typeId];
+  const isAddonField = Boolean(fieldAddonMeta);
   const isFarm = building.typeId === 'wheat_farm';
-  const isWheatField = building.typeId === 'wheat_field';
-  const isFlax = building.typeId === 'flax_farm' || building.typeId === 'flax_field';
-  const isHop = building.typeId === 'hop_farm' || building.typeId === 'hop_field';
+  const isFlax = building.typeId === 'flax_farm';
+  const isHop = building.typeId === 'hop_farm';
   const isOrchard = building.typeId.startsWith('orchard');
-  const isLivestock =
-    building.typeId === 'livestock_farm' ||
+  const isPlantationExtra =
+    building.typeId === 'rubber_plantation' ||
+    building.typeId === 'tobacco_plantation' ||
+    building.typeId === 'cotton_plantation' ||
+    building.typeId === 'sugar_beet_farm';
+  const isRuralPlant = isFarm || isFlax || isHop || isOrchard || isPlantationExtra;
+  const isPastureBuilding =
     building.typeId === 'pasture_cattle' ||
     building.typeId === 'pasture_sheep' ||
     building.typeId === 'pasture_horses';
+  const isLivestock = building.typeId === 'livestock_farm';
   const isMine = building.typeId.startsWith('mine_');
   const isWoodcutter = building.typeId === 'woodcutter';
   const isMill = building.typeId === 'mill';
   const isBakery = building.typeId === 'bakery';
   const isGroceryShop = building.typeId === 'grocery_shop';
+  const isRuralDepot = building.typeId === 'rural_depot';
   const isUniversity = building.typeId === 'university';
   const isTradeSchool = building.typeId === 'trade_school';
   const isCathedral = building.typeId === 'cathedral';
   const isRectoryMonastery = building.typeId === 'rectory_monastery';
-  const isResidential = building.typeId.startsWith('tenement') || isRectoryMonastery;
+  const isResidential = building.typeId.startsWith('tenement') || building.typeId === 'slums_east_end' || isRectoryMonastery;
   const isTownHall = building.typeId === 'town_hall';
   const isMarketplace = building.typeId === 'marketplace';
   const isTradeShip = building.typeId === 'trade_ship';
   const isPark = building.typeId === 'oak' || building.typeId === 'park_fountain' || building.typeId === 'park_gazebo' || building.typeId === 'park_lawn' || building.typeId === 'park_nelson';
-  const isBusiness = isFarm || isFlax || isHop || isOrchard || isLivestock || isMine || isWoodcutter || isMill || isBakery || (!isWheatField && !isResidential && !isTownHall && !isMarketplace && !isTradeShip && !isPark);
+  const isBusiness = isRuralPlant || isLivestock || isMine || isWoodcutter || isMill || isBakery || (!isAddonField && !isPastureBuilding && !isRuralDepot && !isResidential && !isTownHall && !isMarketplace && !isTradeShip && !isPark);
 
   const validation = canDemolishBuildingWithPastureRules(building, placedBuildings);
 
   const [businessTab, setBusinessTab] = useState<BusinessTabType>('summary');
-  const attachedFieldsCount = isFarm ? countAttachedWheatFields(building, placedBuildings) : 0;
+  const [productionFocusSubTab, setProductionFocusSubTab] = useState<{ tab: 'energy' | 'crew'; seq: number } | null>(null);
+  const attachedFieldsCount = isRuralPlant ? countAttachedRuralPlantFields(building, placedBuildings) : 0;
   const checklist = isBusiness
     ? computeProductionChecklist(building, buildingState, attachedFieldsCount)
     : undefined;
@@ -190,7 +209,7 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
   };
 
   const isWideModal =
-    isFarm || isFlax || isHop || isLivestock || isOrchard || isMine || isWoodcutter || isMill || isBakery || isGroceryShop || isTownHall || isTradeShip;
+    isRuralPlant || isLivestock || isMine || isWoodcutter || isMill || isBakery || isGroceryShop || isRuralDepot || isTownHall || isTradeShip;
 
   return (
     <div
@@ -202,19 +221,19 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
         className={`relative w-full ${
           isTradeShip
             ? 'max-w-7xl h-[92vh]'
-            : isFarm || isFlax || isHop || isLivestock || isOrchard || isMine || isWoodcutter || isMill || isBakery || isGroceryShop
+            : isRuralPlant || isLivestock || isMine || isWoodcutter || isMill || isBakery || isGroceryShop || isRuralDepot
             ? 'max-w-6xl h-[92vh]'
             : isTownHall
             ? 'max-w-5xl h-[92vh]'
             : isBusiness
             ? 'max-w-2xl h-[82vh]'
             : 'max-w-xl max-h-[92vh]'
-        } bg-stone-900/95 border border-amber-500/50 rounded-3xl p-3.5 shadow-2xl text-stone-200 font-sans flex flex-col`}
+        } victorian-ledger-modal border rounded-2xl p-4 sm:p-5 flex flex-col`}
       >
         <BuildingModalHeader
           building={building}
           buildingState={buildingState}
-          isFarm={isFarm}
+          isFarm={isFarm || isPlantationExtra}
           isOrchard={isOrchard}
           isMill={isMill}
           isBakery={isBakery}
@@ -228,7 +247,7 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
         <BuildingModalTabs
           isBusiness={isBusiness}
           isResidential={isResidential}
-          isFarm={isFarm}
+          isFarm={isRuralPlant}
           isLivestock={isLivestock}
           isMill={isMill}
           isBakery={isBakery}
@@ -252,8 +271,14 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
         />
 
         {/* ZAWARTOŚĆ SPECYFICZNA DLA TYPU BUDYNKU */}
-        <div className="py-1.5 px-1 space-y-2 text-sm overflow-y-auto flex-1">
-          {isBusiness && isGroceryShop ? (
+        <div className="py-2.5 px-1.5 space-y-3 text-sm leading-relaxed overflow-y-auto flex-1">
+          {isRuralDepot ? (
+            <RuralDepotModal
+              buildingId={building.id}
+              allWorldBuildings={allWorldBuildings}
+              buildingsState={buildingsState}
+            />
+          ) : isBusiness && isGroceryShop ? (
             <GroceryShopSection
               building={building}
               buildingState={buildingState}
@@ -264,7 +289,18 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
               onUpdateState={onUpdateState}
             />
           ) : isBusiness && businessTab === 'summary' && checklist ? (
-            <BusinessSummaryTab checklist={checklist} onNavigateTab={setBusinessTab} />
+            <BusinessSummaryTab
+              checklist={checklist}
+              onNavigateTab={(tab, focusSection) => {
+                setBusinessTab(tab);
+                if (focusSection === 'energy' || focusSection === 'crew') {
+                  setProductionFocusSubTab((prev) => ({
+                    tab: focusSection,
+                    seq: (prev?.seq ?? 0) + 1,
+                  }));
+                }
+              }}
+            />
           ) : businessTab === 'finance' && isMine ? (
             <MineFinanceTab buildingState={buildingState} onUpdateState={onUpdateState} />
           ) : businessTab === 'finance' && isBakery ? (
@@ -280,20 +316,21 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
               allWorldBuildings={allWorldBuildings}
               onUpdateState={onUpdateState}
             />
-          ) : businessTab === 'finance' && (isFarm || isLivestock) ? (
+          ) : businessTab === 'finance' && (isRuralPlant || isLivestock) ? (
             <FarmLivestockFinanceTab
               building={building}
               buildingState={buildingState}
-              attachedFieldsCount={countAttachedWheatFields(building, placedBuildings)}
+              attachedFieldsCount={attachedFieldsCount}
               allWorldBuildings={allWorldBuildings}
               buildingsState={buildingsState}
               onUpdateState={onUpdateState}
             />
-          ) : isBusiness && businessTab === 'trade' && isFarm ? (
+          ) : isBusiness && businessTab === 'trade' && isRuralPlant ? (
             <FarmStorageBins
               currentBuildingId={building.id}
+              buildingTypeId={building.typeId}
               state={buildingState.farmCapitalism || createDefaultFarmCapitalismState()}
-              attachedFieldsCount={countAttachedWheatFields(building, placedBuildings)}
+              attachedFieldsCount={attachedFieldsCount}
               allWorldBuildings={allWorldBuildings}
               buildingsState={buildingsState}
               onSpendGold={onSpendGold}
@@ -399,7 +436,7 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
                 />
               )}
             </div>
-          ) : isBusiness && businessTab === 'products' && (isFarm || isLivestock) ? (
+          ) : isBusiness && businessTab === 'products' && (isRuralPlant || isLivestock) ? (
             <FarmLivestockProductsTab
               building={building}
               buildingState={buildingState}
@@ -436,28 +473,108 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
             })()
           ) : (
             <>
-          {isWheatField && (() => {
-            const parentFarm = findConnectedWheatFarm(building, placedBuildings);
+          {fieldAddonMeta && (() => {
+            const visited = new Set<string>([building.id]);
+            const queue: PlacedBuilding[] = [building];
+            let parentFarm: PlacedBuilding | null = null;
+            while (queue.length > 0) {
+              const cur = queue.shift()!;
+              for (const cand of placedBuildings) {
+                if (visited.has(cand.id)) continue;
+                if (!doRectanglesShareEdge(cur, cand)) continue;
+                if (cand.typeId === fieldAddonMeta.parentTypeId) {
+                  parentFarm = cand;
+                  break;
+                }
+                if (cand.typeId === building.typeId) {
+                  visited.add(cand.id);
+                  queue.push(cand);
+                }
+              }
+              if (parentFarm) break;
+            }
+            const parentFarmName = parentFarm
+              ? buildingsState[parentFarm.id]?.enterpriseName || parentFarm.name
+              : fieldAddonMeta.fallbackName;
             return (
               <div className="bg-stone-950/90 border border-amber-500/50 rounded-2xl p-6 text-center space-y-3 shadow-inner">
-                <div className="text-4xl">🌾</div>
+                <div className="text-4xl">{fieldAddonMeta.icon}</div>
                 <h3 className="text-lg font-bold text-amber-200 font-serif">
-                  Pole należy do: {parentFarm ? parentFarm.name : 'Farmy Zbożowej'}
+                  Pole należy do: {parentFarmName}
                 </h3>
                 <p className="text-xs text-stone-300 max-w-md mx-auto leading-relaxed">
-                  To pole uprawne (+5 ha) jest częścią powyższego gospodarstwa. Załogą, produkcją, spichlerzem i końmi pociągowymi zarządzasz bezpośrednio w oknie farmy.
+                  To pole uprawne (+5 ha) jest częścią powyższego gospodarstwa. Załogą, produkcją, magazynem i energią zarządzasz bezpośrednio w oknie głównego budynku.
                 </p>
               </div>
             );
           })()}
 
-          {isFarm && (
+          {isPastureBuilding && (() => {
+            const visited = new Set<string>([building.id]);
+            const queue: PlacedBuilding[] = [building];
+            let parentFarm: PlacedBuilding | null = null;
+            while (queue.length > 0) {
+              const cur = queue.shift()!;
+              for (const cand of placedBuildings) {
+                if (visited.has(cand.id)) continue;
+                const sharesEdge =
+                  (Math.max(cur.x, cand.x) < Math.min(cur.x + cur.sizeX, cand.x + cand.sizeX) &&
+                    (cur.y + cur.sizeY === cand.y || cand.y + cand.sizeY === cur.y)) ||
+                  (Math.max(cur.y, cand.y) < Math.min(cur.y + cur.sizeY, cand.y + cand.sizeY) &&
+                    (cur.x + cur.sizeX === cand.x || cand.x + cand.sizeX === cur.x));
+                if (!sharesEdge) continue;
+                if (cand.typeId === 'livestock_farm') {
+                  parentFarm = cand;
+                  break;
+                }
+                if (
+                  cand.typeId === 'pasture_cattle' ||
+                  cand.typeId === 'pasture_sheep' ||
+                  cand.typeId === 'pasture_horses'
+                ) {
+                  visited.add(cand.id);
+                  queue.push(cand);
+                }
+              }
+              if (parentFarm) break;
+            }
+            const parentFarmName = parentFarm
+              ? buildingsState[parentFarm.id]?.enterpriseName || parentFarm.name
+              : 'Fermy Zwierzęcej';
+            const bonusAnimals = building.typeId === 'pasture_sheep' ? 30 : 20;
+            const animalNoun =
+              building.typeId === 'pasture_horses'
+                ? 'koni'
+                : building.typeId === 'pasture_sheep'
+                ? 'owiec'
+                : 'sztuk bydła';
+            const pastureIcon =
+              building.typeId === 'pasture_horses'
+                ? '🐎'
+                : building.typeId === 'pasture_sheep'
+                ? '🐑'
+                : '🐄';
+            return (
+              <div className="bg-stone-950/90 border border-amber-500/50 rounded-2xl p-6 text-center space-y-3 shadow-inner">
+                <div className="text-4xl">{pastureIcon}</div>
+                <h3 className="text-lg font-bold text-amber-200 font-serif">
+                  Pastwisko należy do: {parentFarmName}
+                </h3>
+                <p className="text-xs text-stone-300 max-w-md mx-auto leading-relaxed">
+                  To pastwisko pozwala na utrzymanie dodatkowych <strong className="text-emerald-300">+{bonusAnimals} {animalNoun}</strong> w stadzie. Załogą, stadem, paszą i obornikiem zarządzasz bezpośrednio w oknie powyższej fermy.
+                </p>
+              </div>
+            );
+          })()}
+
+          {(isFarm || isPlantationExtra) && (
             <FarmSection
               building={building}
               buildingState={buildingState}
               businessTab="production"
+              focusSubTab={productionFocusSubTab}
               hasGreenRelief={hasGreenRelief}
-              attachedFieldsCount={countAttachedWheatFields(building, placedBuildings)}
+              attachedFieldsCount={attachedFieldsCount}
               allWorldBuildings={allWorldBuildings}
               buildingsState={buildingsState}
               onSpendGold={onSpendGold}
@@ -689,9 +806,9 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
         </div>
 
         {/* DOLNE PRZYCISKI AKCJI */}
-        <div className="flex items-center justify-between pt-2 mt-1.5 border-t border-stone-800 flex-shrink-0">
+        <div className="flex items-center justify-between pt-3 mt-2 border-t border-[#cfa154]/25 flex-shrink-0">
           {isTownHall || isMarketplace || building.typeId === 'city_miniature' ? (
-            <div className="flex items-center gap-2 text-stone-400 text-xs font-mono">
+            <div className="flex items-center gap-2 text-[#bfae93] text-xs font-mono">
               <span>🏛️ Stały Budynek Miejski (Obiekt Nienaruszalny)</span>
             </div>
           ) : (
@@ -708,7 +825,7 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
                 title={validation.allowed ? 'Wyburz ten budynek' : validation.reason}
                 className={`px-4 py-2 border text-xs font-bold rounded-xl transition-colors ${
                   validation.allowed
-                    ? 'bg-red-950/60 hover:bg-red-900 border-red-700/50 text-red-200 cursor-pointer'
+                    ? 'bg-red-950/65 hover:bg-red-900/80 border-red-700/60 text-red-200 cursor-pointer'
                     : 'bg-stone-800/60 border-stone-700/50 text-stone-400 cursor-not-allowed opacity-50'
                 }`}
               >
@@ -722,12 +839,14 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
             </div>
           )}
 
-          <button
-            onClick={handleAttemptClose}
-            className="px-6 py-2 bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold rounded-xl transition-colors cursor-pointer"
-          >
-            Zapisz i Zamknij
-          </button>
+          {!isAddonField && !isPastureBuilding && (
+            <button
+              onClick={handleAttemptClose}
+              className="px-6 py-2 bg-[#cfa154] hover:bg-[#dfb368] text-[#18130e] text-xs font-bold tracking-wide rounded-xl shadow-sm transition-colors cursor-pointer"
+            >
+              Zapisz i Zamknij
+            </button>
+          )}
         </div>
       </div>
 

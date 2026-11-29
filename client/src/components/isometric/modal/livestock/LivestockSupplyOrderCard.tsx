@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import type { BuildingState } from '../../types';
 import { CROPS_CONFIG } from '../farmGridTypes';
-import { formatSupplierOrderLabel, type WorldSupplierBuilding } from '../industrySupplyConfig';
+import {
+  formatSupplierOrderLabel,
+  type WorldSupplierBuilding,
+} from '../industrySupplyConfig';
 import {
   CONTRACT_OPTIONS,
   computeSupplyContractPenalty,

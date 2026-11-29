@@ -6,6 +6,11 @@ import type { PlacedBuilding, BuildingCatalogItem } from './types';
 import type { GameDate } from './clock/gameClockTypes';
 import { renderGhostPreview } from './ghostPreviewRenderer';
 import { renderBuildingProgressOverlays } from './buildingProgressOverlays';
+import {
+  drawPedestrianSprite,
+  getActivePedestrianRenderList,
+  type PedestrianRenderItem,
+} from './pedestrians/pedestrianSystem';
 
 export interface RenderParams {
   ctx: CanvasRenderingContext2D;
@@ -53,11 +58,13 @@ export function renderIsometricScene(p: RenderParams) {
   ctx.fillStyle = '#141416';
   ctx.fillRect(-10000, -3000, 20000, 12000);
 
-  // 2. Rysowanie kafelków terenu
+  // 2. Rysowanie kafelków terenu (w mieście x=-1 dokłada 3. pas morza)
   const allTiles: TileDef[] = [];
-  for (let x = 0; x < gridX; x++) {
+  const startX = p.mapType === 'rural' ? 0 : -1;
+  for (let x = startX; x < gridX; x++) {
     for (let y = 0; y < gridY; y++) {
-      allTiles.push({ x, y, type: p.terrainTiles[`${x},${y}`] || 'grass' });
+      const tType = x < 0 ? 'water' : p.terrainTiles[`${x},${y}`] || 'grass';
+      allTiles.push({ x, y, type: tType });
     }
   }
   const sortedTiles = allTiles.sort((a, b) => a.x + a.y - (b.x + b.y));
@@ -87,6 +94,7 @@ export function renderIsometricScene(p: RenderParams) {
       const subType = p.roadTypes[`${tile.x},${tile.y}`] || 'curb';
       let dir = 'y';
 
+      let isIntersection = false;
       if (manualOri !== undefined) {
         dir = manualOri === 0 ? 'y' : 'x';
       } else {
@@ -97,7 +105,9 @@ export function renderIsometricScene(p: RenderParams) {
           p.terrainTiles[`${tile.x - 1},${tile.y}`] === 'road' ||
           p.terrainTiles[`${tile.x + 1},${tile.y}`] === 'road';
 
-        if (hasRoadY && !hasRoadX) dir = 'x';
+        if (hasRoadY && hasRoadX) {
+          isIntersection = true;
+        } else if (hasRoadY && !hasRoadX) dir = 'x';
         else if (hasRoadX && !hasRoadY) dir = 'y';
         else dir = tile.x === 2 && tile.y !== 2 ? 'x' : 'y';
       }
@@ -108,13 +118,19 @@ export function renderIsometricScene(p: RenderParams) {
         tileImgKey = dir === 'x' ? 'tile_road_dirt_x' : 'tile_road_dirt_y';
       } else if (subType === 'railway') {
         tileImgKey = dir === 'x' ? 'tile_railway_x' : 'tile_railway_y';
+      } else if (isIntersection) {
+        tileImgKey = 'tile_road_cross';
       } else {
         tileImgKey = dir === 'x' ? 'tile_road_x' : 'tile_road_y';
       }
     } else if (tile.type === 'water') {
       tileImgKey = 'tile_water';
     } else if (tile.type === 'quay') {
-      tileImgKey = 'tile_quay';
+      if (tile.x === 2) {
+        tileImgKey = 'tile_beach_shore';
+      } else {
+        tileImgKey = 'tile_quay';
+      }
     }
 
     // Rysowanie płaskiego podłoża (trawa, droga, nabrzeże, woda)
@@ -124,51 +140,32 @@ export function renderIsometricScene(p: RenderParams) {
         ctx.drawImage(grassImg, screenX, screenY, tileW, tileH);
       }
     }
-    const waterDrop = tileH * 0.14;
+    const isDirtRoad = tile.type === 'road' && p.roadTypes[`${tile.x},${tile.y}`] === 'dirt';
+    const waterDrop = 0;
     const tileImg = assets[tileImgKey] || assets['tile_grass'];
     if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
-      const drawY = tile.type === 'water' ? screenY + waterDrop : screenY;
-      ctx.drawImage(tileImg, screenX, drawY, tileW, tileH);
+      if (isDirtRoad) {
+        ctx.drawImage(tileImg, screenX - 0.5, screenY - 0.5, tileW + 1, tileH + 1);
+      } else {
+        ctx.drawImage(tileImg, screenX, screenY, tileW, tileH);
+      }
     }
 
-    // Pionowa ściana oporowa nabrzeża (od strony morza, x=1)
-    if (tile.type === 'quay') {
+    // Subtelna siatka (dla wody obniżona do poziomu lustra wody; pomijana na drogach szutrowych, aby nie tworzyć szwów)
+    if (!isDirtRoad) {
+      const gridOffsetY = tile.type === 'water' ? waterDrop : 0;
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(topX, topY);
-      ctx.lineTo(topX - tileW / 2, topY + tileH / 2);
-      ctx.lineTo(topX - tileW / 2, topY + tileH / 2 + waterDrop);
-      ctx.lineTo(topX, topY + waterDrop);
+      ctx.moveTo(topX, topY + gridOffsetY);
+      ctx.lineTo(topX + tileW / 2, topY + tileH / 2 + gridOffsetY);
+      ctx.lineTo(topX, topY + tileH + gridOffsetY);
+      ctx.lineTo(topX - tileW / 2, topY + tileH / 2 + gridOffsetY);
       ctx.closePath();
-      ctx.fillStyle = '#5c5852';
-      ctx.fill();
-      ctx.strokeStyle = '#3d3a35';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      // Pasek cienia na styku z wodą
-      ctx.beginPath();
-      ctx.moveTo(topX, topY + waterDrop);
-      ctx.lineTo(topX - tileW / 2, topY + tileH / 2 + waterDrop);
-      ctx.strokeStyle = 'rgba(10, 20, 30, 0.45)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 0.75;
       ctx.stroke();
       ctx.restore();
     }
-
-    // Subtelna siatka (dla wody obniżona do poziomu lustra wody)
-    const gridOffsetY = tile.type === 'water' ? waterDrop : 0;
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(topX, topY + gridOffsetY);
-    ctx.lineTo(topX + tileW / 2, topY + tileH / 2 + gridOffsetY);
-    ctx.lineTo(topX, topY + tileH + gridOffsetY);
-    ctx.lineTo(topX - tileW / 2, topY + tileH / 2 + gridOffsetY);
-    ctx.closePath();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.lineWidth = 0.75;
-    ctx.stroke();
-    ctx.restore();
   });
 
   // 3. Rysowanie Obiektów Wznoszących się w Pionie (Budynki + Drzewa Leśne)
@@ -187,6 +184,23 @@ export function renderIsometricScene(p: RenderParams) {
     | {
         kind: 'forest';
         tile: TileDef;
+        x: number;
+        y: number;
+        sizeX: number;
+        sizeY: number;
+        depth: number;
+      }
+    | {
+        kind: 'pedestrian';
+        ped: PedestrianRenderItem;
+        x: number;
+        y: number;
+        sizeX: number;
+        sizeY: number;
+        depth: number;
+      }
+    | {
+        kind: 'pier';
         x: number;
         y: number;
         sizeX: number;
@@ -236,12 +250,41 @@ export function renderIsometricScene(p: RenderParams) {
     }
   });
 
+  const pedestrians = getActivePedestrianRenderList(
+    p.mapType ?? 'city',
+    p.terrainTiles,
+    p.roadTypes,
+    p.placedBuildings
+  );
+  pedestrians.forEach((ped) => {
+    elevatedItems.push({
+      kind: 'pedestrian',
+      ped,
+      x: ped.x,
+      y: ped.y,
+      sizeX: 0,
+      sizeY: 0,
+      depth: ped.depth,
+    });
+  });
+
+  if (p.mapType !== 'rural') {
+    elevatedItems.push({
+      kind: 'pier',
+      x: 0,
+      y: 5,
+      sizeX: 3,
+      sizeY: 1,
+      depth: 0 + 3 + 5 + 1,
+    });
+  }
+
   // Komparator głębokości dla rzutu izometrycznego 2.5D
   elevatedItems.sort((a, b) => {
     // Relacja: Drzewo vs Budynek
     // Jeżeli drzewo znajduje się poniżej/przed prawą lub lewą przednią krawędzią budynku,
     // to jest PRZED budynkiem i musi być narysowane PO nim (na wierzchu).
-    if (a.kind === 'forest' && b.kind === 'building') {
+    if ((a.kind === 'forest' || a.kind === 'pedestrian') && b.kind === 'building') {
       const inFrontOfRightEdge = a.x >= b.x + b.sizeX && a.y >= b.y;
       const inFrontOfLeftEdge = a.y >= b.y + b.sizeY && a.x >= b.x;
       if (inFrontOfRightEdge || inFrontOfLeftEdge) return 1;
@@ -249,7 +292,7 @@ export function renderIsometricScene(p: RenderParams) {
       return a.depth - b.depth;
     }
 
-    if (a.kind === 'building' && b.kind === 'forest') {
+    if (a.kind === 'building' && (b.kind === 'forest' || b.kind === 'pedestrian')) {
       const inFrontOfRightEdge = b.x >= a.x + a.sizeX && b.y >= a.y;
       const inFrontOfLeftEdge = b.y >= a.y + a.sizeY && b.x >= a.x;
       if (inFrontOfRightEdge || inFrontOfLeftEdge) return -1;
@@ -372,6 +415,16 @@ export function renderIsometricScene(p: RenderParams) {
         ctx.fillText(catItem.name.toUpperCase(), centerX, centerY);
         ctx.restore();
       }
+    } else if (item.kind === 'pier') {
+      const pierImg = assets['pier_3x1'];
+      if (pierImg && pierImg.complete && pierImg.naturalWidth > 0) {
+        const { x: topX, y: topY } = tileToScreen(-0.8, 5, tileW, tileH);
+        const drawW = tileW * 2.03;
+        const drawH = drawW * (pierImg.naturalHeight / pierImg.naturalWidth);
+        ctx.drawImage(pierImg, topX - tileW * 0.165, topY - tileH * 0.145, drawW, drawH);
+      }
+    } else if (item.kind === 'pedestrian') {
+      drawPedestrianSprite(ctx, item.ped, assets, tileW, tileH);
     } else {
       // Rysowanie drzew leśnych
       const tile = item.tile;
@@ -414,6 +467,7 @@ export function renderIsometricScene(p: RenderParams) {
     buildingsState: p.buildingsState,
     clockDate: p.clockDate,
     mouseWorldPos: p.mouseWorldPos,
+    assets,
   });
 
   // 4. Podgląd stawiania (Ghost Preview)

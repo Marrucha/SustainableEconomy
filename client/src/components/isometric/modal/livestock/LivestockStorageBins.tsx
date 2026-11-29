@@ -21,7 +21,7 @@ interface LivestockStorageBinsProps {
 }
 
   const params = loadGameParameters();
-  const feedCapKg = params.grainSiloBaseCapacityKg || 10000;
+  const feedCapKg = params.grainSiloBaseCapacityKg || 50000;
   const strawCapKg = params.strawStackBaseCapacityKg || 20000;
   const manureCapKg = params.manureBinBaseCapacityKg || 100000;
   const MAX_BIN_CAPACITY = feedCapKg;

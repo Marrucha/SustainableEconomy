@@ -234,6 +234,17 @@ export const INITIAL_CITY_BUILDINGS: PlacedBuilding[] = [
     cost: 2000,
   },
   {
+    id: 'transport_company_municipal_init',
+    typeId: 'transport_company_municipal',
+    name: 'Firma Transportowa (Miejska)',
+    x: 10,
+    y: 16,
+    sizeX: 2,
+    sizeY: 2,
+    rotation: 0,
+    cost: 3200,
+  },
+  {
     id: 'pumping_station_init',
     typeId: 'pumping_station',
     name: 'Stacja Pomp',

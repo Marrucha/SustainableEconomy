@@ -197,6 +197,11 @@ export interface BuildingState {
   merchantContractUnitsPerMonth?: number;
   merchantTransportCompanyId?: string;
   merchantTransportMode?: TransportMode1880;
+  ruralDepotTransportHired?: boolean;
+  ruralDepotStock?: {
+    grains?: Partial<Record<import('./modal/farmGridTypes').CropType, number>>;
+    strawKg?: number;
+  };
   productPrice?: number;
   productStockUnits?: number;
   productQuality?: number; // 1..100

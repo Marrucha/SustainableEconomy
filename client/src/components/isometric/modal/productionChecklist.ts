@@ -56,6 +56,22 @@ export interface ProductionChecklistResult {
   products: SummaryInventoryItem[];
 }
 
+function formatCrewStatsDetail(
+  count: number,
+  workdayHours: number,
+  totalMonthlyPayroll: number
+): string {
+  if (count <= 0) return 'Brak zatrudnionej kadry.';
+  const weeklyHours = Math.round(workdayHours * 6);
+  const avgMonthly = Math.round(totalMonthlyPayroll / count);
+  const totalMonthly = Math.round(totalMonthlyPayroll);
+  const avgDaily = avgMonthly / 30;
+  const hoursDelta = (10 - workdayHours) * 6;
+  const wageDelta = (avgDaily - 2.2) * 8;
+  const satisfaction = Math.max(15, Math.min(100, Math.round(80 + hoursDelta + wageDelta)));
+  return `Załoga: ${count} os. · Śr. czas: ${weeklyHours}h/tydz. · Zadowolenie: ${satisfaction}% · Śr. pensja: £${avgMonthly}/msc (Koszt kadry: £${totalMonthly}/msc)`;
+}
+
 function makeInvItem(icon: string, label: string, current: number, max: number | null, unit: string): SummaryInventoryItem {
   const pct = max && max > 0 ? Math.min(100, Math.round((current / max) * 100)) : undefined;
   return {
@@ -105,7 +121,14 @@ export function computeProductionChecklist(
   const sizeTiles = Math.max(1, building.sizeX * building.sizeY);
   const items: ProductionChecklistItem[] = [];
 
-  if (typeId === 'wheat_farm') {
+  const isFarmOrPlantation =
+    typeId === 'wheat_farm' ||
+    typeId === 'rubber_plantation' ||
+    typeId === 'tobacco_plantation' ||
+    typeId === 'cotton_plantation' ||
+    typeId === 'sugar_beet_farm';
+
+  if (isFarmOrPlantation) {
     const rawCap = buildingState.farmCapitalism;
     const farmCap =
       rawCap && Array.isArray(rawCap.crew) && rawCap.agronomist && rawCap.stageAssignments
@@ -118,7 +141,8 @@ export function computeProductionChecklist(
       attachedFieldsCount,
       false,
       horses.length,
-      buildingState.ownedHorses
+      buildingState.ownedHorses,
+      typeId
     );
     const horseCapHa = getHorseEffectiveCapacityHa(
       horses,
@@ -139,19 +163,28 @@ export function computeProductionChecklist(
     const farmersFull = yieldSum.farmerCapacityHa >= yieldSum.totalHectares;
     const crewFull = crewOk && farmersFull && agronomistFull;
     const requiredFarmers = Math.ceil(yieldSum.totalHectares / farmerCapPerWorker);
+    const PLANTATION_CROP_META: Record<string, { label: string; icon: string; perennialNoSeeds?: boolean }> = {
+      rubber_plantation: { label: 'Kauczuk naturalny', icon: '🌳', perennialNoSeeds: true },
+      tobacco_plantation: { label: 'Tytoń szlachetny', icon: '🍂' },
+      cotton_plantation: { label: 'Bawełna włóknista', icon: '☁️' },
+      sugar_beet_farm: { label: 'Trzcina cukrowa', icon: '🎋', perennialNoSeeds: true },
+    };
+    const plantMeta = PLANTATION_CROP_META[typeId];
     const cropKey = farmCap.cropType || 'pszenica';
-    const cropLabel = CROPS_CONFIG[cropKey]?.name || 'Zboże';
+    const cropLabel = plantMeta ? plantMeta.label : (CROPS_CONFIG[cropKey]?.name || 'Zboże');
+    const cropIcon = plantMeta ? plantMeta.icon : (CROPS_CONFIG[cropKey]?.icon || '🌱');
+    const isPerennialNoSeeds = Boolean(plantMeta?.perennialNoSeeds);
     const grainStock = farmCap.grainStockKg?.[cropKey] ?? farmCap.wheatStockKg ?? 0;
-    const siloCap = getGrainSiloCapacityKg(farmCap.siloLevel ?? 1);
+    const siloCap = getGrainSiloCapacityKg(farmCap.siloLevel ?? 1, attachedFieldsCount);
     const strawStock = farmCap.strawStockKg ?? 0;
     const strawCap = getStrawStackCapacityKg(farmCap.strawLevel ?? 1);
     const manureStock = farmCap.manureStockKg ?? farmCap.fertilizerStockKg ?? 0;
     const manureCap = getManureBinCapacityKg(farmCap.manureLevel ?? 1);
     const seedsStock = grainStock > 0 ? grainStock : yieldSum.seedsAvailableKg;
     const hasEnoughFeed = (buildingState.horseFeedStockKg ?? 0) > 0 || horses.length === 0;
-    const hasAnySeeds = seedsStock > 0;
-    const hasFullSeeds = seedsStock >= yieldSum.seedRequiredKg;
-    const storageOk = grainStock < siloCap;
+    const hasAnySeeds = isPerennialNoSeeds ? true : seedsStock > 0;
+    const hasFullSeeds = isPerennialNoSeeds ? true : seedsStock >= yieldSum.seedRequiredKg;
+    const storageOk = grainStock <= siloCap;
 
     items.push(
       {
@@ -187,10 +220,22 @@ export function computeProductionChecklist(
         label: `Surowce do produkcji (${cropLabel} / pasza koni)`,
         passed: hasEnoughFeed && hasAnySeeds,
         warning: hasEnoughFeed && hasAnySeeds && !hasFullSeeds,
-        detail:
-          hasAnySeeds && !hasFullSeeds
-            ? `⚠️ ${cropLabel}: ${seedsStock} / ${yieldSum.seedRequiredKg} kg (obsiane tylko ${yieldSum.seedCoveragePercent}% areału) · Pasza koni: ${buildingState.horseFeedStockKg ?? 0} kg.`
-            : `${cropLabel}: ${seedsStock} / ${yieldSum.seedRequiredKg} kg · Pasza koni: ${buildingState.horseFeedStockKg ?? 0} kg.`,
+        detail: (() => {
+          if (isPerennialNoSeeds) {
+            return `${cropLabel} (uprawa wieloletnia — bez zasiewu) · Pasza koni: ${buildingState.horseFeedStockKg ?? 0} kg.`;
+          }
+          const stockPct =
+            yieldSum.seedRequiredKg > 0
+              ? Math.min(100, Math.round((seedsStock / yieldSum.seedRequiredKg) * 100))
+              : 100;
+          if (hasAnySeeds && !hasFullSeeds) {
+            const note = farmCap.sowingCompletedForCurrentCycle
+              ? `zapas na kolejny zasiew: ${stockPct}%`
+              : `wystarczy na ${stockPct}% areału`;
+            return `⚠️ ${cropLabel}: ${seedsStock} / ${yieldSum.seedRequiredKg} kg (${note}) · Pasza koni: ${buildingState.horseFeedStockKg ?? 0} kg.`;
+          }
+          return `${cropLabel}: ${seedsStock} / ${yieldSum.seedRequiredKg} kg · Pasza koni: ${buildingState.horseFeedStockKg ?? 0} kg.`;
+        })(),
       },
       {
         id: 'storage',
@@ -201,7 +246,7 @@ export function computeProductionChecklist(
       }
     );
     const rawMaterials: SummaryInventoryItem[] = [
-      makeInvItem(CROPS_CONFIG[cropKey]?.icon || '🌱', cropLabel, grainStock, siloCap, 'kg'),
+      makeInvItem(cropIcon, cropLabel, grainStock, siloCap, 'kg'),
       makeInvItem('🌾', 'Pasza koni roboczych', buildingState.horseFeedStockKg ?? 0, 10000, 'kg'),
       makeInvItem('🐂', 'Obornik naturalny', manureStock, manureCap, 'kg'),
     ];
@@ -412,6 +457,9 @@ export function computeProductionChecklist(
         ? `Jaja: ${ls.storage?.eggsCount ?? 0} szt. · Drób: ${ls.storage?.poultryMeatKg ?? 0} kg.`
         : `Mleko: ${ls.storage?.milkLiters ?? 0} L · Wołowina: ${ls.storage?.beefKg ?? 0} kg.`;
 
+    const lsCrew = ls.crew || [];
+    const lsHours = ls.workdayHours ?? 10;
+    const lsDailyWages = lsCrew.reduce((s, w) => s + (w.wageDaily ?? 2.2), 0);
     items.push(
       {
         id: 'energy',
@@ -431,7 +479,9 @@ export function computeProductionChecklist(
         icon: '👷',
         label: 'Załoga fermy i zootechnik',
         passed: crewOk,
-        detail: crewOk ? `Załoga: ${ls.crew.length} os.` : 'Brak pełnej obsady lub zootechnika.',
+        detail: crewOk
+          ? formatCrewStatsDetail(lsCrew.length, lsHours, lsDailyWages * 30)
+          : 'Brak pełnej obsady lub zootechnika.',
       },
       {
         id: 'materials',
@@ -457,9 +507,10 @@ export function computeProductionChecklist(
     const fuelItem = isHorseBreeding
       ? null
       : getFuelInventoryItem({ ...buildingState, businessEnergySource: 'konie' });
+    const livestockParams = loadGameParameters();
     const rawMaterials: SummaryInventoryItem[] = [
-      makeInvItem('🌾', 'Pasza zbożowa', feedStock, 10000, 'kg'),
-      makeInvItem('🟨', 'Ściółka ze słomy', strawStock, 20000, 'kg'),
+      makeInvItem('🌾', 'Pasza zbożowa', feedStock, livestockParams.grainSiloBaseCapacityKg || 50000, 'kg'),
+      makeInvItem('🟨', 'Ściółka ze słomy', strawStock, livestockParams.strawStackBaseCapacityKg || 20000, 'kg'),
       ...(fuelItem ? [fuelItem] : []),
     ];
     const saleHorsesCount = herdHorses.filter((h) => h.group === 'sale').length;
@@ -519,6 +570,13 @@ export function computeProductionChecklist(
   const energyWarning = energyOk && scaleMult < 1;
   const crewOk = staff.workersCount > 0 && staff.managersCount > 0;
 
+  const totalStaffCount = staff.workersCount + staff.managersCount;
+  const industryHours = (buildingState as unknown as { workdayHours?: number }).workdayHours ?? 10;
+  const industryMonthlyPayroll =
+    (staff.workersCount * (buildingState.workerWage ?? 1.8) +
+      staff.managersCount * (buildingState.managerWage ?? 4.5)) *
+    30;
+
   items.push(
     {
       id: 'energy',
@@ -535,7 +593,10 @@ export function computeProductionChecklist(
       icon: '👷',
       label: 'Załoga na lejku produkcyjnym',
       passed: crewOk,
-      detail: `Pracownicy: ${staff.workersCount} · Zarządcy: ${staff.managersCount}.`,
+      detail:
+        totalStaffCount > 0
+          ? formatCrewStatsDetail(totalStaffCount, industryHours, industryMonthlyPayroll)
+          : `Pracownicy: ${staff.workersCount} · Zarządcy: ${staff.managersCount}.`,
     },
     {
       id: 'materials',

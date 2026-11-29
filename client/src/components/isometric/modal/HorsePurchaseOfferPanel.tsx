@@ -4,7 +4,7 @@ import { formatSupplierOrderLabel, type WorldSupplierBuilding } from './industry
 import { generateRandomEnglishName } from './englishNames';
 import type { HorseAnimal } from './livestock/livestockTypes';
 import { createDefaultLivestockState } from './livestock/livestockTypes';
-import { createDefaultHorsesList } from './livestock/HorseRosterSection';
+import { createDefaultHorsesList, resolveHorseDisplayName } from './livestock/HorseRosterSection';
 import { getDefaultHorsePriceForAge } from './LivestockFinanceSummary';
 
 interface HorsePurchaseOfferPanelProps {
@@ -74,7 +74,11 @@ export const HorsePurchaseOfferPanel: React.FC<HorsePurchaseOfferPanelProps> = (
   const shipHorsePrice = Math.round(85 * 1.1);
 
   const buildBuyerHorsePatch = (horse: HorseAnimal): Partial<BuildingState> => {
-    const breedingHorse: HorseAnimal = { ...horse, group: 'breeding' };
+    const breedingHorse: HorseAnimal = {
+      ...horse,
+      name: resolveHorseDisplayName(horse),
+      group: 'breeding',
+    };
     const ls = buildingState?.livestockState;
     if (ls && ls.activeSpecies === 'horses') {
       const existingHerd =
@@ -234,12 +238,12 @@ export const HorsePurchaseOfferPanel: React.FC<HorsePurchaseOfferPanelProps> = (
                     >
                       <div>
                         <div className="text-amber-100 font-bold">
-                          🐎 {h.name}{' '}
+                          🐎 {resolveHorseDisplayName(h)}{' '}
                           <span className={h.sex === 'male' ? 'text-sky-300' : 'text-pink-300'}>
                             ({h.sex === 'male' ? '♂' : '♀'})
                           </span>
                         </div>
-                        <div className="text-[10px] text-stone-400">Wiek: {h.ageYears} / 15 lat</div>
+                        <div className="text-[10px] text-stone-400">Wiek: {h.ageYears} / 20 lat</div>
                       </div>
                       <button
                         type="button"

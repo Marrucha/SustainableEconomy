@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+:root {
+  --font-editorial-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-editorial-body: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-ledger-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ledger-bg: #181411;
+  --ledger-surface: #211b16;
+  --ledger-border: rgba(206, 169, 102, 0.36);
+  --ledger-ink: #f2e8d5;
+  --ledger-ink-muted: #bfae93;
+  --ledger-brass: #cfa154;
+}
+
 @layer base {
   * {
     box-sizing: border-box;
@@ -15,4 +28,83 @@ html, body, #root {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   user-select: none;
   background-color: #0f172a;
+}
+
+/* 1880 Victorian Broadsheet & Business Ledger Modal Theme */
+.victorian-ledger-modal {
+  font-family: var(--font-editorial-body);
+  background: linear-gradient(180deg, #1d1814 0%, #15110e 100%);
+  color: var(--ledger-ink);
+  border-color: var(--ledger-border);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(242, 222, 182, 0.12),
+    inset 0 0 0 1px rgba(207, 161, 84, 0.1);
+}
+
+.victorian-ledger-modal h1,
+.victorian-ledger-modal h2,
+.victorian-ledger-modal h3,
+.victorian-ledger-modal .font-serif {
+  font-family: var(--font-editorial-display);
+  letter-spacing: -0.015em;
+}
+
+.victorian-ledger-modal .font-mono {
+  font-family: var(--font-ledger-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Podwyższona czytelność tekstów drugorzędnych na ciemnym mahoniu */
+.victorian-ledger-modal .text-stone-400 {
+  color: #c2b298;
+}
+
+.victorian-ledger-modal .text-stone-300 {
+  color: #dfd3be;
+}
+
+.victorian-ledger-modal .text-stone-500 {
+  color: #a6957b;
+}
+
+/* Spójna, wiktoriańska kolorystyka kontenerów wewnętrznych */
+.victorian-ledger-modal .bg-stone-900\/60,
+.victorian-ledger-modal .bg-stone-900\/80,
+.victorian-ledger-modal .bg-stone-900 {
+  background-color: rgba(34, 28, 23, 0.88);
+}
+
+.victorian-ledger-modal .bg-stone-950\/80,
+.victorian-ledger-modal .bg-stone-950 {
+  background-color: rgba(19, 15, 12, 0.9);
+}
+
+.victorian-ledger-modal .border-stone-800 {
+  border-color: rgba(196, 159, 96, 0.22);
+}
+
+.victorian-ledger-modal .border-stone-700 {
+  border-color: rgba(196, 159, 96, 0.32);
+}
+
+/* Custom scrollbar w stylu księgi handlowej */
+.victorian-ledger-modal ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.victorian-ledger-modal ::-webkit-scrollbar-track {
+  background: rgba(18, 14, 11, 0.7);
+  border-radius: 6px;
+}
+
+.victorian-ledger-modal ::-webkit-scrollbar-thumb {
+  background: rgba(196, 156, 90, 0.38);
+  border-radius: 6px;
+  border: 1px solid rgba(25, 20, 16, 0.8);
+}
+
+.victorian-ledger-modal ::-webkit-scrollbar-thumb:hover {
+  background: rgba(214, 174, 106, 0.62);
 }

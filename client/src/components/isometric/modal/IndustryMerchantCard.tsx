@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { BuildingState } from '../types';
 import {
   INDUSTRY_SUPPLY_RULES,
+  getCurrentCompanyName,
   getProducerMarketAvailability,
   getSupplierStatusSummary,
   type WorldSupplierBuilding,
@@ -55,7 +56,13 @@ export const IndustryMerchantCard: React.FC<IndustryMerchantCardProps> = ({
     rule.allowedProducerTypeIds.includes(b.typeId)
   );
   const availableSuppliers = matchingProducers.filter(
-    (b) => getProducerMarketAvailability(b, buildingsState[b.id]).isAvailable
+    (b) =>
+      getProducerMarketAvailability(
+        b,
+        buildingsState[b.id],
+        allWorldBuildings,
+        buildingsState
+      ).isAvailable
   );
   const selectedSupplier = availableSuppliers.find(
     (s) => s.id === buildingState.merchantSupplierId
@@ -344,7 +351,7 @@ export const IndustryMerchantCard: React.FC<IndustryMerchantCardProps> = ({
                           <p className="font-bold">
                             {supplier.mapType === 'rural' ? '🌾' : '🏭'}{' '}
                             <span className="text-amber-200/90">
-                              {buildingsState[supplier.id]?.ownerName || supplier.playerName || 'JOHN BIG'}
+                              {buildingsState[supplier.id]?.ownerName || supplier.playerName || getCurrentCompanyName()}
                             </span>{' '}
                             • {supplier.cityName || 'Londyn'} •{' '}
                             {buildingsState[supplier.id]?.enterpriseName || supplier.name}

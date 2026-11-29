@@ -74,12 +74,22 @@ export function computeFarmYieldSummary(
   attachedFieldsCount = 0,
   isDrought = false,
   ownedHorsesCount?: number,
-  ownedHorses?: HorseAnimal[]
+  ownedHorses?: HorseAnimal[],
+  buildingTypeId?: string
 ): FarmYieldSummary {
   const extraFields = Math.max(0, attachedFieldsCount);
   const params = loadGameParameters();
-  const baseHa = params.farmBaseHectares || 10;
-  const totalHectares = Number((baseHa + extraFields * 5).toFixed(2));
+  const isFourByFourPlantation =
+    buildingTypeId === 'rubber_plantation' ||
+    buildingTypeId === 'tobacco_plantation' ||
+    buildingTypeId === 'cotton_plantation' ||
+    buildingTypeId === 'sugar_beet_farm' ||
+    buildingTypeId === 'flax_farm' ||
+    buildingTypeId === 'hop_farm' ||
+    buildingTypeId?.startsWith('orchard');
+  const baseHa = isFourByFourPlantation ? 2 : (params.farmBaseHectares || 5);
+  const fieldHa = isFourByFourPlantation ? 2 : 5;
+  const totalHectares = Number((baseHa + extraFields * fieldHa).toFixed(2));
   const selectedCrop = CROPS_CONFIG[state.cropType || 'pszenica'];
 
   const crew = state.crew || [];
@@ -122,10 +132,7 @@ export function computeFarmYieldSummary(
   const hasFertWorker = fertIds.some((id) =>
     crew.some((w) => w.id === id && canWorkerHandleStage(w, 'fertilizing'))
   );
-  const weedIds = getStageAssignedWorkerIds(assignments, 'weeding');
-  const hasWeedWorker = weedIds.some((id) =>
-    crew.some((w) => w.id === id && canWorkerHandleStage(w, 'weeding'))
-  );
+  const hasWeedWorker = false;
 
   // Premia agronoma: maksymalnie +20%
   const hiredAgronomists = getHiredAgronomistsCount(state.agronomist);
@@ -170,14 +177,15 @@ export function computeFarmYieldSummary(
     fertilizerBonusPct = 20;
     manureUsedKg = manurePerHa50;
   }
-  const weedingBonusPct = state.enableWeeding && hasWeedWorker ? 5 : 0;
+  const weedingBonusPct = 0;
   const irrigationActive = Boolean(state.enableIrrigation);
   const isWetWeather = state.growingWeather === 'rainy' || state.growingWeather === 'stormy';
   const irrigationBonusPct = irrigationActive && !isWetWeather ? 10 : 0;
   const stageAllowsGrowthWeather =
     state.currentStage === 'growing' ||
     state.currentStage === 'harvesting' ||
-    state.currentStage === 'storing_selling';
+    state.currentStage === 'storing_selling' ||
+    state.currentStage === 'selling';
   const stageAllowsHarvestWeather =
     state.currentStage === 'harvesting' || state.currentStage === 'storing_selling';
   const growthWeatherPct = stageAllowsGrowthWeather

@@ -14,15 +14,17 @@ import {
 } from './farmGridTypes';
 import type { BuildingState } from '../types';
 import { formatSupplierOrderLabel, type WorldSupplierBuilding } from './industrySupplyConfig';
-import { getContractMeta } from './industryContracts';
+import { CONTRACT_OPTIONS, getContractMeta, computeSupplyContractPenalty, type ContractType } from './industryContracts';
+import { loadGameParameters } from '../admin/gameParameters';
 import { FarmOfferBars } from './FarmOfferBars';
 import { FarmManureBinCard } from './FarmManureBinCard';
 import { FarmStrawBinCard } from './FarmStrawBinCard';
+import { computeFarmYieldSummary } from './farmYieldMath';
 import { IncomingSalesContractsCard } from './IncomingSalesContractsCard';
-import { computeSupplyContractPenalty } from './industryContracts';
 
 interface FarmStorageBinsProps {
   currentBuildingId?: string;
+  buildingTypeId?: string;
   state: FarmCapitalismState;
   attachedFieldsCount?: number;
   allWorldBuildings?: WorldSupplierBuilding[];
@@ -34,6 +36,7 @@ interface FarmStorageBinsProps {
 
 export const FarmStorageBins: React.FC<FarmStorageBinsProps> = ({
   currentBuildingId,
+  buildingTypeId,
   state,
   attachedFieldsCount = 0,
   allWorldBuildings = [],
@@ -45,7 +48,19 @@ export const FarmStorageBins: React.FC<FarmStorageBinsProps> = ({
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [subTab, setSubTab] = useState<'buy' | 'sell'>('buy');
   const [seedSupplierId, setSeedSupplierId] = useState<string>('trade_ship_init');
+  const [toolsSupplierId, setToolsSupplierId] = useState<string>(
+    state.toolsOrder?.supplierId || 'trade_ship_init'
+  );
+  const [toolsAnnualQty, setToolsAnnualQty] = useState<number>(
+    state.toolsOrder?.annualQuantity || 20
+  );
+  const [toolsContractType, setToolsContractType] = useState<ContractType>(
+    state.toolsOrder?.contractType || 'pay_as_you_go'
+  );
   const livestockFarms = allWorldBuildings.filter((b) => b.typeId === 'livestock_farm');
+  const carpentrySuppliers = allWorldBuildings.filter(
+    (b) => b.typeId === 'furniture_factory' || b.typeId === 'blacksmith'
+  );
   const otherGrainFarms = allWorldBuildings.filter(
     (b) => b.typeId === 'wheat_farm' && b.id !== currentBuildingId
   );
@@ -132,28 +147,61 @@ export const FarmStorageBins: React.FC<FarmStorageBinsProps> = ({
     <div className="space-y-5">
       {/* NAGŁÓWEK SPICHLERZA */}
       <div className="bg-gradient-to-r from-stone-900 via-amber-950/40 to-stone-900 border border-amber-900/40 rounded-2xl p-4 shadow-inner">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-bold text-amber-200 tracking-wide flex items-center gap-2">
-              <span>🏛️</span> Spichlerz Folwarczny – Komory Zasypowe (1880 r.)
-              <span
-                title="Drewniane zasieki spichlerza podzielone są na komorę zboża, zasiek obornika oraz stóg słomy."
-                className="w-4 h-4 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 text-[10px] inline-flex items-center justify-center cursor-help"
-              >
-                ?
-              </span>
-            </h3>
-          </div>
-          <div className="bg-stone-950/80 border border-amber-800/50 px-3.5 py-2 rounded-xl text-center">
-            <span className="text-[10px] text-amber-300/80 block uppercase tracking-wider font-mono">
-              Wybór siewu:
-            </span>
-            <span className="text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 mt-0.5">
-              <span>{CROPS_CONFIG[state.cropType || 'pszenica'].icon}</span>
-              <span>{CROPS_CONFIG[state.cropType || 'pszenica'].name}</span>
-            </span>
-          </div>
-        </div>
+        {(() => {
+          const PLANT_HEADER_META: Record<string, { title: string; cropIcon: string; cropName: string }> = {
+            rubber_plantation: {
+              title: 'Magazyn Plantacji i Wędzarnia Kauczuku (1880 r.)',
+              cropIcon: '🌳',
+              cropName: 'Kauczuk naturalny',
+            },
+            tobacco_plantation: {
+              title: 'Suszarnia i Magazyn Tytoniu (1880 r.)',
+              cropIcon: '🍂',
+              cropName: 'Tytoń szlachetny',
+            },
+            cotton_plantation: {
+              title: 'Odziarniarnia i Magazyn Bawełny (1880 r.)',
+              cropIcon: '☁️',
+              cropName: 'Bawełna włóknista',
+            },
+            sugar_beet_farm: {
+              title: 'Magazyn Trzciny Cukrowej i Melasy (1880 r.)',
+              cropIcon: '🎋',
+              cropName: 'Trzcina cukrowa',
+            },
+          };
+          const plantMeta = buildingTypeId ? PLANT_HEADER_META[buildingTypeId] : undefined;
+          const activeCropMeta = CROPS_CONFIG[state.cropType || 'pszenica'];
+          return (
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-amber-200 tracking-wide flex items-center gap-2">
+                  <span>🏛️</span>{' '}
+                  {plantMeta ? plantMeta.title : 'Spichlerz Folwarczny – Komory Zasypowe (1880 r.)'}
+                  <span
+                    title={
+                      plantMeta
+                        ? 'Magazyn surowców i wyrobów gotowych plantacji.'
+                        : 'Drewniane zasieki spichlerza podzielone są na komorę zboża, zasiek obornika oraz stóg słomy.'
+                    }
+                    className="w-4 h-4 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 text-[10px] inline-flex items-center justify-center cursor-help"
+                  >
+                    ?
+                  </span>
+                </h3>
+              </div>
+              <div className="bg-stone-950/80 border border-amber-800/50 px-3.5 py-2 rounded-xl text-center">
+                <span className="text-[10px] text-amber-300/80 block uppercase tracking-wider font-mono">
+                  {plantMeta ? 'Uprawa stała:' : 'Wybór siewu:'}
+                </span>
+                <span className="text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 mt-0.5">
+                  <span>{plantMeta ? plantMeta.cropIcon : activeCropMeta.icon}</span>
+                  <span>{plantMeta ? plantMeta.cropName : activeCropMeta.name}</span>
+                </span>
+              </div>
+            </div>
+          );
+        })()}
 
         {feedbackMsg && (
           <div className="mt-3 bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs px-3 py-2 rounded-xl font-medium animate-fadeIn">
@@ -192,7 +240,142 @@ export const FarmStorageBins: React.FC<FarmStorageBinsProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
           {/* LEWA KOLUMNA: NASIONA ZE STATKU LUB INNEJ FARMY + NAWÓZ NATURALNY */}
           <div className="space-y-3.5">
-            {(() => {
+            {buildingTypeId === 'rubber_plantation' && (() => {
+              const adminP = loadGameParameters();
+              const toolsPerHa = adminP.rubberToolsPerHaYear ?? 10;
+              const basePrice = adminP.rubberToolUnitPriceGbp ?? 12;
+              const importMult = 1 + (adminP.tradeShipImportMarkupPercent ?? 10) / 100;
+              const totalHa = computeFarmYieldSummary(
+                state,
+                attachedFieldsCount,
+                false,
+                undefined,
+                undefined,
+                buildingTypeId
+              ).totalHectares;
+              const requiredTools = Math.max(10, Math.round(totalHa * toolsPerHa));
+              const currentTools = state.toolsStockCount ?? 0;
+              const isShipTools = toolsSupplierId.startsWith('trade_ship');
+              const unitPrice = Number((basePrice * (isShipTools ? importMult : 1)).toFixed(2));
+              const cMeta = getContractMeta(toolsContractType);
+              const annualCost = Number(
+                (toolsAnnualQty * unitPrice * (1 - cMeta.discountPercent / 100)).toFixed(2)
+              );
+
+              return (
+                <div className="bg-stone-900/90 rounded-2xl p-3.5 border border-amber-500/40 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xl">🛠️</span>
+                      <div>
+                        <h4 className="text-xs font-bold text-amber-200">
+                          Narzędzia (noże i kubki na lateks)
+                        </h4>
+                        <p className="text-[11px] text-stone-400 font-mono">
+                          W magazynie:{' '}
+                          <strong className={currentTools < requiredTools ? 'text-rose-300' : 'text-emerald-300'}>
+                            {currentTools} szt.
+                          </strong>{' '}
+                          • Roczne zużycie: {requiredTools} szt. ({toolsPerHa} szt./ha)
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <select
+                    value={toolsSupplierId}
+                    onChange={(e) => setToolsSupplierId(e.target.value)}
+                    className="w-full bg-stone-950 border border-stone-700 rounded-lg px-2.5 py-1.5 text-xs text-stone-200 cursor-pointer"
+                  >
+                    <option value="trade_ship_init">
+                      🚢 Statek Handlowy (£{(basePrice * importMult).toFixed(2)} / szt.)
+                    </option>
+                    {carpentrySuppliers.map((sup) => (
+                      <option key={sup.id} value={sup.id}>
+                        🪚 {formatSupplierOrderLabel(sup, buildingsState, allWorldBuildings)} (£{basePrice.toFixed(2)} / szt.)
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {[10, 25, 50].map((qty) => {
+                      const cost = Number((qty * unitPrice).toFixed(2));
+                      return (
+                        <button
+                          key={qty}
+                          type="button"
+                          onClick={() => {
+                            if (onSpendGold) onSpendGold(cost);
+                            onUpdateState({ toolsStockCount: currentTools + qty });
+                            showFeedback(
+                              `🛠️ Kupiono ${qty} szt. narzędzi (${isShipTools ? 'Statek Handlowy' : 'Stolarnia'}) za £${cost}!`
+                            );
+                          }}
+                          className="flex-1 min-w-[90px] py-1.5 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/50 text-amber-200 text-[11px] font-mono font-bold cursor-pointer transition-colors"
+                        >
+                          + {qty} szt. (£{cost})
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="pt-2 border-t border-stone-800 space-y-2">
+                    <div className="text-[11px] font-bold text-emerald-300 font-mono">
+                      📜 Kontrakt roczny (odnawiany co roku po zużyciu):
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="text-[10px] text-stone-400 font-mono block">
+                        Ilość roczna (szt./rok):
+                        <input
+                          type="number"
+                          min={5}
+                          max={500}
+                          step={5}
+                          value={toolsAnnualQty}
+                          onChange={(e) => setToolsAnnualQty(Math.max(5, Number(e.target.value) || 5))}
+                          className="mt-0.5 w-full bg-stone-950 border border-stone-700 rounded-lg px-2 py-1 text-xs text-amber-200 font-mono"
+                        />
+                      </label>
+                      <label className="text-[10px] text-stone-400 font-mono block">
+                        Okres kontraktu:
+                        <select
+                          value={toolsContractType}
+                          onChange={(e) => setToolsContractType(e.target.value as ContractType)}
+                          className="mt-0.5 w-full bg-stone-950 border border-stone-700 rounded-lg px-2 py-1 text-xs text-stone-200 cursor-pointer"
+                        >
+                          {CONTRACT_OPTIONS.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              {opt.label} ({opt.discountPercent > 0 ? `-${opt.discountPercent}%` : '0%'})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUpdateState({
+                          toolsOrder: {
+                            supplierId: toolsSupplierId,
+                            annualQuantity: toolsAnnualQty,
+                            contractType: toolsContractType,
+                            monthsRemaining: cMeta.durationMonths,
+                          },
+                        });
+                        showFeedback(
+                          `📜 Zawarto roczny kontrakt na ${toolsAnnualQty} szt./rok narzędzi (£${annualCost}/rok)!`
+                        );
+                      }}
+                      className="w-full py-1.5 px-3 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/60 text-emerald-200 text-xs font-bold cursor-pointer transition-colors"
+                    >
+                      ✓ Zapisz kontrakt roczny (£{annualCost} / rok)
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {buildingTypeId !== 'rubber_plantation' && buildingTypeId !== 'sugar_beet_farm' && (() => {
               const activeCropId = state.cropType || 'pszenica';
               const siloGrainStockKg =
                 state.grainStockKg?.[activeCropId] ??
@@ -201,7 +384,10 @@ export const FarmStorageBins: React.FC<FarmStorageBinsProps> = ({
                 Math.min(4, Math.max(1, state.siloLevel ?? 1)),
                 attachedFieldsCount
               );
-              const requiredSeedKg = 300 + Math.max(0, attachedFieldsCount) * 150;
+              const requiredSeedKg = Math.round(
+                300 * computeFarmYieldSummary(state, attachedFieldsCount).totalHectares
+              );
+              if (siloGrainStockKg >= requiredSeedKg) return null;
               const isShipSeed =
                 seedSupplierId === 'trade_ship_init' || seedSupplierId.startsWith('trade_ship');
               const activeSeedFarm = otherGrainFarms.find((f) => f.id === seedSupplierId);
@@ -303,20 +489,22 @@ export const FarmStorageBins: React.FC<FarmStorageBinsProps> = ({
               );
             })()}
 
-            <FarmManureBinCard
-              state={state}
-              attachedFieldsCount={attachedFieldsCount}
-              manureStock={manureStock}
-              livestockFarms={livestockFarms}
-              buildingsState={buildingsState}
-              activeLivestockId={activeLivestockId}
-              selectedFarmManureKg={selectedFarmManureKg}
-              onSelectLivestock={setSelectedLivestockId}
-              onBuyManure={handleBuyManure}
-              onSpendGold={onSpendGold}
-              onUpdateState={onUpdateState}
-              showFeedback={showFeedback}
-            />
+            {buildingTypeId !== 'rubber_plantation' && (
+              <FarmManureBinCard
+                state={state}
+                attachedFieldsCount={attachedFieldsCount}
+                manureStock={manureStock}
+                livestockFarms={livestockFarms}
+                buildingsState={buildingsState}
+                activeLivestockId={activeLivestockId}
+                selectedFarmManureKg={selectedFarmManureKg}
+                onSelectLivestock={setSelectedLivestockId}
+                onBuyManure={handleBuyManure}
+                onSpendGold={onSpendGold}
+                onUpdateState={onUpdateState}
+                showFeedback={showFeedback}
+              />
+            )}
           </div>
 
           {/* PRAWA KOLUMNA: ZAWARTE KONTRAKTY ZAKUPU */}
@@ -326,12 +514,52 @@ export const FarmStorageBins: React.FC<FarmStorageBinsProps> = ({
                 📜 Zawarte Kontrakty Zakupu
               </h4>
               <span className="text-[10px] font-mono text-stone-400">
-                Aktywne: <strong className="text-emerald-300">{state.manureOrder ? 1 : 0}</strong>
+                Aktywne:{' '}
+                <strong className="text-emerald-300">
+                  {(state.manureOrder ? 1 : 0) + (state.toolsOrder ? 1 : 0)}
+                </strong>
               </span>
             </div>
-            {!state.manureOrder ? (
+            {!state.manureOrder && !state.toolsOrder ? (
               <p className="text-[11px] text-stone-400 italic">Brak aktywnych kontraktów zakupu.</p>
-            ) : (() => {
+            ) : (
+              <div className="space-y-2">
+                {state.toolsOrder && (() => {
+                  const tOrd = state.toolsOrder;
+                  const tMeta = getContractMeta(tOrd.contractType);
+                  const isShip = tOrd.supplierId.startsWith('trade_ship');
+                  const supObj = carpentrySuppliers.find((s) => s.id === tOrd.supplierId);
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-500/15 border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-[11px]">
+                      <div className="text-emerald-200 font-semibold">
+                        ✓ <span className="text-white font-bold">Narzędzia (noże i kubki)</span> •{' '}
+                        <span className="text-sky-300 font-bold">
+                          {isShip
+                            ? '🚢 Statek Handlowy'
+                            : supObj
+                            ? formatSupplierOrderLabel(supObj, buildingsState, allWorldBuildings)
+                            : '🪚 Stolarnia'}
+                        </span>{' '}
+                        •{' '}
+                        <span className="font-mono font-bold text-yellow-300">
+                          {tOrd.annualQuantity} szt./rok
+                        </span>{' '}
+                        • {tMeta.label}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdateState({ toolsOrder: undefined });
+                          showFeedback('Rozwiązano roczny kontrakt na narzędzia.');
+                        }}
+                        className="px-2 py-0.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-500/50 text-rose-200 text-[10px] font-bold cursor-pointer"
+                      >
+                        ✕ Zerwij
+                      </button>
+                    </div>
+                  );
+                })()}
+                {state.manureOrder && (() => {
               const ord = state.manureOrder;
               const ordMeta = getContractMeta(ord.contractType);
               const supObj = livestockFarms.find((f) => f.id === ord.supplierId);
@@ -370,6 +598,8 @@ export const FarmStorageBins: React.FC<FarmStorageBinsProps> = ({
                 </div>
               );
             })()}
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -396,14 +626,16 @@ export const FarmStorageBins: React.FC<FarmStorageBinsProps> = ({
           const grainBrand = state.grainBrandLevel ?? 0;
           const salePricePerTon = state.grainSalePricePerTon ?? crop.marketPricePerTon;
           const fillPercent = Math.min(100, Math.round((stock / siloCapacityKg) * 100));
-          const seedReserveKg = 300 + Math.max(0, attachedFieldsCount) * 150;
+          const seedReserveKg = Math.round(
+            300 * computeFarmYieldSummary(state, attachedFieldsCount).totalHectares
+          );
           const sellableKg = Math.max(0, stock - seedReserveKg);
           const reservePercent = Math.min(100, Math.round((seedReserveKg / siloCapacityKg) * 100));
 
-          const sellingWorkerIds = getStageAssignedWorkerIds(state.stageAssignments, 'storing_selling');
+          const sellingWorkerIds = getStageAssignedWorkerIds(state.stageAssignments, 'selling');
           const sellingMerchant =
             (state.crew || []).find(
-              (w) => sellingWorkerIds.includes(w.id) && canWorkerHandleStage(w, 'storing_selling')
+              (w) => sellingWorkerIds.includes(w.id) && canWorkerHandleStage(w, 'selling')
             ) || null;
           const isOfferVisible = Boolean(sellingMerchant && sellableKg > 0);
 

@@ -1,6 +1,13 @@
 import React from 'react';
+import { loadGameParameters } from '../../admin/gameParameters';
 
 export const TaxesTab: React.FC = () => {
+  const params = loadGameParameters();
+  const weeklyBldg = params.taxWeeklyBuildingGbp ?? 10;
+  const weeklyField = params.taxWeeklyFieldGbp ?? 5;
+  const profitPct = params.taxProfitPercent ?? 10;
+  const agriPct = params.taxAgricultureProfitPercent ?? 10;
+
   return (
     <div className="space-y-4 animate-fade-in">
       {/* BANNER INFORMACYJNY */}
@@ -21,32 +28,32 @@ export const TaxesTab: React.FC = () => {
         </div>
       </div>
 
-      {/* 1. KARTA GŁÓWNA: PODATEK GRUNTOWY */}
+      {/* 1. KARTA GŁÓWNA: PODATEK STAŁY + 10% OD ZYSKÓW */}
       <div className="p-4 bg-stone-800/60 border border-amber-500/40 rounded-2xl flex items-center justify-between gap-4 shadow-sm">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="text-base">📐</span>
             <h4 className="font-bold text-stone-100 text-sm uppercase tracking-wide">
-              Podatek Gruntowy od Parceli i Nieruchomości
+              Podatek Stały od Budynków i Pól + 10% od Zysków
             </h4>
           </div>
           <p className="text-[11px] text-stone-300 leading-relaxed max-w-xl">
-            Naliczany z góry za każdy zajęty przez budynek kafelek siatki. Finansuje miejski bruk, granitowe nabrzeża rzeczne oraz latarnie gazowe.
+            Każdy budynek prywatny opłaca stały podatek co miesiąc: <strong>£ {weeklyBldg} / tydzień (£ {weeklyBldg * 4} / msc)</strong> za budynek oraz <strong>£ {weeklyField} / tydzień (£ {weeklyField * 4} / msc)</strong> za pole/pastwisko. Dodatkowo pobierane jest <strong>{profitPct}% od dodatnich zysków</strong> miesięcznie w mieście/przemyśle oraz <strong>{agriPct}% rocznie</strong> w rolnictwie.
           </p>
-          <div className="flex items-center gap-2 pt-1 text-[11px] font-mono text-stone-400">
-            <span>Przykłady miesięczne:</span>
-            <span className="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300">Kamienica (1x2): £ 5.00</span>
-            <span className="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300">Ratusz (2x2): £ 10.00</span>
-            <span className="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300">Farma (3x4): £ 30.00</span>
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono text-stone-400">
+            <span>Rozliczenie:</span>
+            <span className="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300">Budynek: £ {weeklyBldg}/tydz. (£ {weeklyBldg * 4}/msc)</span>
+            <span className="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300">Pole: £ {weeklyField}/tydz. (£ {weeklyField * 4}/msc)</span>
+            <span className="px-2 py-0.5 rounded bg-stone-900 border border-stone-700 text-amber-300">Zysk: {profitPct}% msc / {agriPct}% rok (rolnictwo)</span>
           </div>
         </div>
 
         <div className="text-right flex-shrink-0 px-4 py-2 bg-stone-900/80 rounded-xl border border-stone-700/80">
-          <span className="text-3xl font-mono font-black text-emerald-400 tracking-tight block">
-            £ 2.50
+          <span className="text-2xl font-mono font-black text-emerald-400 tracking-tight block">
+            £ {weeklyBldg} + {profitPct}%
           </span>
           <span className="text-[10px] font-mono text-stone-400 uppercase tracking-wider block">
-            za kratkę / msc
+            tydz. (£ {weeklyField} pole) • od zysku
           </span>
         </div>
       </div>

@@ -24,16 +24,16 @@ export const PROFESSION_LABELS: Record<WorkerProfession, { label: string; icon: 
 
 export type FarmCycleStage =
   | 'seed_intake'       // 1. Nasiona (Kupiec / Magazyn)
-  | 'plowing'           // 2. Orka (Rolnik jako Oracz)
-  | 'sowing'            // 3. Zasiew (Rolnik jako Siewca)
-  | 'fertilizing'       // 4. Nawożenie (Rolnik jako Nawoziciel - opcjonalne)
-  | 'weeding'           // 5. Pielenie / Oprysk (Rolnik jako Pielacz/Opryskiwacz - opcjonalne)
-  | 'growing'           // 6. Dojrzewanie (Nadzór Agronoma)
-  | 'harvesting'        // 7. Żniwa (Rolnik jako Żniwiarz)
-  | 'storing_selling';  // 8. Zbyt / Silos (Kupiec jako Sprzedawca)
+  | 'fertilizing'       // 2. Nawożenie (Rolnik jako Nawoziciel - opcjonalne)
+  | 'plowing'           // 3. Orka (Rolnik jako Oracz)
+  | 'sowing'            // 4. Zasiew (Rolnik jako Siewca)
+  | 'growing'           // 5. Dojrzewanie (Nadzór Agronoma)
+  | 'harvesting'        // 6. Żniwa (Rolnik jako Żniwiarz)
+  | 'storing_selling'   // 7. Młocka i czyszczenie ziarna (Rolnik)
+  | 'selling';          // 8. Sprzedaż ziarna (Kupiec / Sprzedawca)
 
 export const GRAIN_SILO_BASE_CAPACITY_KG = 50000; // 50 ton bazowej pojemności spichlerza
-export const MANURE_BIN_BASE_CAPACITY_KG = 100000; // 100 ton bazowej pojemności zasieku obornika
+export const MANURE_BIN_BASE_CAPACITY_KG = 200000; // 200 ton bazowej pojemności zasieku obornika
 export const GRAIN_SILO_MAX_LEVEL = 4; // Maksymalnie 4 poziomy rozbudowy
 export const STRAW_STACK_BASE_CAPACITY_KG = 20000; // 20 ton bazowej pojemności stogu słomy
 
@@ -150,6 +150,8 @@ export interface FarmCapitalismState {
 
   // Opcje agrotechniczne 1880
   seedSource: 'market' | 'storage';
+  toolsStockCount?: number;
+  toolsOrder?: FarmToolsContract;
   wheatDestination: 'sell_market' | 'store_silo';
   enableFertilizing: boolean; // Opcjonalne nawożenie obornikiem
   fertilizingLevel?: FertilizingLevel; // 0%, 50% (+20% plonu) lub 100% (+30% plonu)
@@ -206,16 +208,23 @@ export interface FarmManureContract {
   contractType: ContractType;
   monthsRemaining: number;
 }
+
+export interface FarmToolsContract {
+  supplierId: string;
+  annualQuantity: number;
+  contractType: ContractType;
+  monthsRemaining: number;
+}
 export function canWorkerHandleStage(worker: FarmCrewMember, stage: FarmCycleStage): boolean {
   if (stage === 'growing') return true;
 
   // Handel i zaopatrzenie
-  if (stage === 'seed_intake' || stage === 'storing_selling') {
+  if (stage === 'seed_intake' || stage === 'selling') {
     return worker.profession === 'merchant' || worker.profession === 'all_rounder';
   }
 
-  // Wszelkie prace rolne w polu
-  if (['plowing', 'sowing', 'fertilizing', 'weeding', 'harvesting'].includes(stage)) {
+  // Wszelkie prace rolne w polu oraz młocka
+  if (['plowing', 'sowing', 'fertilizing', 'harvesting', 'storing_selling'].includes(stage)) {
     return worker.profession === 'farmer' || worker.profession === 'all_rounder';
   }
 
@@ -233,14 +242,12 @@ export function getWorkerStageRoleTitle(stage: FarmCycleStage): string {
       return 'Rolnik jako Siewca';
     case 'fertilizing':
       return 'Rolnik jako Nawoziciel';
-    case 'weeding':
-      return 'Rolnik jako Pielarz / Opryskiwacz';
-    case 'growing':
-      return 'Nadzór Agronomiczny';
     case 'harvesting':
       return 'Rolnik jako Żniwiarz';
     case 'storing_selling':
-      return 'Sprzedawca Ziarna';
+      return 'Rolnik (Młocka i czyszczenie ziarna)';
+    case 'selling':
+      return 'Kupiec (Dostawa do skupu)';
     default:
       return 'Pracownik';
   }
@@ -289,9 +296,10 @@ export function checkIsProductionReady(
   check('seed_intake', '1. Nasiona', 'Kupiec / Sprzedawca');
   check('plowing', '3. Orka', 'Rolnik');
   check('sowing', '4. Zasiew', 'Rolnik');
-  // 4. Nawożenie i 5. Pielenie/Oprysk są agrotechnicznymi opcjami bonusowymi — nie blokują cyklu!
-  check('harvesting', '7. Żniwa', 'Rolnik');
-  check('storing_selling', '8. Młocka', 'Kupiec / Sprzedawca');
+  // Nawożenie jest agrotechniczną opcją bonusową — nie blokuje cyklu!
+  check('harvesting', '6. Żniwa', 'Rolnik');
+  check('storing_selling', '7. Młocka', 'Rolnik');
+  check('selling', '8. Dostawa do skupu', 'Kupiec / Sprzedawca');
 
   return {
     isReady: missing.length === 0,

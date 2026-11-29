@@ -26,7 +26,7 @@ const STAGES_CONFIG: FlaxStageMeta[] = [
   { id: 'weeding', num: 5, label: 'Ręczne Pielenie Łanu', shortLabel: 'Pielenie', icon: '🌿', desc: 'Opcjonalne usuwanie chwastów motykami (+160 kg włókna I gatunku).', requiredProfessionLabel: 'Rolnik (Pielarz)', isOptional: true },
   { id: 'growing', num: 6, label: 'Wzrost pod Okiem Mistrza', shortLabel: 'Wzrost & Kwiat', icon: '🌸', desc: 'Błękitne łany pod stałym nadzorem technologa lniarstwa.', requiredProfessionLabel: 'Nadzór Mistrza' },
   { id: 'harvesting', num: 7, label: 'Rwanie Lnu z Korzeniami', shortLabel: 'Rwanie Lnu', icon: '🚜', desc: 'Tradycyjne rwanie łodyg ręcznie (nie kosi się lnu, by nie zniszczyć długich włókien).', requiredProfessionLabel: 'Rolnik (Rwacz)' },
-  { id: 'processing_selling', num: 8, label: 'Roszenie i Zbyt Silosu', shortLabel: 'Roszenie & Zbyt', icon: '💰', desc: 'Moczenie słomy lnianej na łąkach, międlenie, czesanie włókien i zbyt na rynku.', requiredProfessionLabel: 'Kupiec / Przetwórca' },
+  { id: 'processing_selling', num: 8, label: 'Dostawa do skupu', shortLabel: 'Dostawa do skupu', icon: '🚚', desc: 'Dostawa włókna lnianego do miejskiego skupu i w kontraktach.', requiredProfessionLabel: 'Kupiec / Przetwórca' },
 ];
 
 export const FlaxCycleSnake: React.FC<FlaxCycleSnakeProps> = ({

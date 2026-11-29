@@ -4,6 +4,7 @@ import {
   type HorseAnimal,
   type LivestockCapitalismState,
 } from './modal/livestock/livestockTypes';
+import { pickNewHorseName } from './modal/livestock/HorseRosterSection';
 
 /**
  * Miesięczny cykl rozrodu, ciąży, regeneracji i odchowu źrebiąt/kurcząt dla jednej fermy zwierzęcej.
@@ -107,10 +108,12 @@ export function processMonthlyLivestockBreeding(
         if (status === 'pregnant') {
           const nextPreg = (h.pregnancyMonths ?? 1) + 1;
           if (nextPreg > maxPreg) {
+            const foalSex: 'male' | 'female' = Math.random() < 0.5 ? 'male' : 'female';
+            const usedNames = [...horsesList, ...newFoals].map((x) => x.name);
             newFoals.push({
               id: `foal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              name: `Źrebię ${horsesList.length + newFoals.length + 1}`,
-              sex: Math.random() < 0.5 ? 'male' : 'female',
+              name: pickNewHorseName(foalSex, usedNames),
+              sex: foalSex,
               ageYears: 0,
               ageMonths: 0,
               group: 'growth',
@@ -201,7 +204,7 @@ export function processMonthlyLivestockBreeding(
 }
 
 /**
- * Roczne starzenie się koni (usunięcie po ukończeniu 15 lat).
+ * Roczne starzenie się koni (usunięcie po ukończeniu 20 lat).
  */
 export function processYearlyHorseAging(
   livestockState: LivestockCapitalismState
@@ -209,7 +212,7 @@ export function processYearlyHorseAging(
   const curHorses = livestockState.herd.horses;
   if (!curHorses || curHorses.length === 0) return null;
 
-  const maxAge = Math.max(5, loadGameParameters().horseMaxAgeYears || 15);
+  const maxAge = Math.max(5, loadGameParameters().horseMaxAgeYears || 20);
   const aged = curHorses
     .map((h) => {
       // Źrebięta w grupie 'growth' starzeją się miesięcznie (ageMonths -> maturityMonths) w processMonthlyLivestockBreeding

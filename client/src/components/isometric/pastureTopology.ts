@@ -98,6 +98,14 @@ export function isTobaccoPlantation(typeId: string): boolean {
   return typeId === 'tobacco_plantation';
 }
 
+export function isSugarCaneField(typeId: string): boolean {
+  return typeId === 'sugar_cane_field';
+}
+
+export function isSugarCanePlantation(typeId: string): boolean {
+  return typeId === 'sugar_beet_farm';
+}
+
 export interface GridRect {
   x: number;
   y: number;
@@ -254,6 +262,22 @@ export function canPlaceTobaccoField(
 
   return placedBuildings.some((b) => {
     if (isTobaccoPlantation(b.typeId) || isTobaccoField(b.typeId)) {
+      return doRectanglesShareEdge(newRect, b);
+    }
+    return false;
+  });
+}
+
+export function canPlaceSugarCaneField(
+  coord: { x: number; y: number },
+  sizeX: number,
+  sizeY: number,
+  placedBuildings: PlacedBuilding[]
+): boolean {
+  const newRect: GridRect = { x: coord.x, y: coord.y, sizeX, sizeY };
+
+  return placedBuildings.some((b) => {
+    if (isSugarCanePlantation(b.typeId) || isSugarCaneField(b.typeId)) {
       return doRectanglesShareEdge(newRect, b);
     }
     return false;
@@ -515,6 +539,33 @@ export function countAttachedHopFields(
 ): number {
   if (!isHopFarm(hopBuilding.typeId)) return 0;
   return countAttachedAddons(hopBuilding, placedBuildings, isHopField);
+}
+
+/**
+ * Zlicza liczbę pól dodatkowych podpiętych do dowolnego głównego budynku roślinnego.
+ */
+export function countAttachedRuralPlantFields(
+  plantBuilding: PlacedBuilding,
+  placedBuildings: PlacedBuilding[]
+): number {
+  switch (plantBuilding.typeId) {
+    case 'wheat_farm':
+      return countAttachedAddons(plantBuilding, placedBuildings, isWheatField);
+    case 'flax_farm':
+      return countAttachedAddons(plantBuilding, placedBuildings, isFlaxField);
+    case 'hop_farm':
+      return countAttachedAddons(plantBuilding, placedBuildings, isHopField);
+    case 'rubber_plantation':
+      return countAttachedAddons(plantBuilding, placedBuildings, isRubberField);
+    case 'cotton_plantation':
+      return countAttachedAddons(plantBuilding, placedBuildings, isCottonField);
+    case 'tobacco_plantation':
+      return countAttachedAddons(plantBuilding, placedBuildings, isTobaccoField);
+    case 'sugar_beet_farm':
+      return countAttachedAddons(plantBuilding, placedBuildings, isSugarCaneField);
+    default:
+      return 0;
+  }
 }
 
 /**

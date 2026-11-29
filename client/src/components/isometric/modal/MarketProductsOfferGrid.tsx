@@ -1,6 +1,6 @@
 import React from 'react';
 import type { BuildingState, MarketStallSeller, MarketStallSupplySlot } from '../types';
-import { CURRENT_PLAYER_NAME, type WorldSupplierBuilding } from './industrySupplyConfig';
+import { CURRENT_PLAYER_NAME, getCurrentCompanyName, type WorldSupplierBuilding } from './industrySupplyConfig';
 import { ALL_MARKET_GOODS } from './marketplaceGoods';
 import {
   computeProductMarketScores,
@@ -74,11 +74,12 @@ export const MarketProductsOfferGrid: React.FC<MarketProductsOfferGridProps> = (
       ? allWorldBuildings.find((b) => b.id === supplierId)
       : undefined;
     const supplierSt = supplierBuilding ? buildingsState[supplierBuilding.id] : undefined;
+    const currentCompany = getCurrentCompanyName();
     const companyName =
-      supplierSt?.ownerName || supplierBuilding?.playerName || CURRENT_PLAYER_NAME;
+      supplierSt?.ownerName || supplierBuilding?.playerName || currentCompany;
     const factoryName = supplierSt?.enterpriseName || supplierBuilding?.name || supplierId;
     const isShip = !supplierId || supplierId.startsWith('trade_ship');
-    const isOurCompany = !isShip && companyName === CURRENT_PLAYER_NAME;
+    const isOurCompany = !isShip && (companyName === currentCompany || companyName === CURRENT_PLAYER_NAME);
     const producerLabel = isShip ? '🚢 Import' : `🏢 ${companyName}`;
     const producerTooltip = isShip ? 'Import (Statek Handlowy)' : `${companyName} • ${factoryName}`;
     const producerBadgeClass = isShip

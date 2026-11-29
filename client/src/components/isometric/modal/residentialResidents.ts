@@ -3,6 +3,7 @@ import { createDefaultUniversityState } from './universityTypes';
 import { createDefaultTownHallCrew } from './townhall/townHallCrewTypes';
 import { createDefaultTradeSchoolCrew } from './tradeSchoolTypes';
 import { createDefaultCathedralCrew } from './cathedralTypes';
+import { createDefaultRuralDepotCrew } from './ruralDepotGoods';
 
 export const WORKERS_PER_TENEMENT = 20;
 export const MANAGERS_PER_MIDDLE_TENEMENT = 10;
@@ -48,6 +49,7 @@ const MIDDLE_ROLES = new Set([
   'orchardist',
   'forester',
   'seller',
+  'depot_manager',
   'lecturer',
   'clerk',
   'principal',
@@ -83,6 +85,7 @@ const ROLE_LABELS_PL: Record<string, string> = {
   orchardist: 'Sadownik',
   forester: 'Leśnik',
   seller: 'Sprzedawca',
+  depot_manager: 'Zarządca Skupu',
   baker_assistant: 'Czeladnik Piekarski',
   mill_assistant: 'Pomocnik Młynarza',
   miner_assistant: 'Pomocnik Górnika',
@@ -220,7 +223,9 @@ export function getCityHousingPools(
       b.typeId === 'trade_school' ? createDefaultTradeSchoolCrew(b.id) : undefined;
     const cathedralCrew =
       b.typeId === 'cathedral' ? createDefaultCathedralCrew(b.id) : undefined;
-    if (!st && !univCrew && !townHallCrew && !tradeSchoolCrew && !cathedralCrew) continue;
+    const ruralDepotCrew =
+      b.typeId === 'rural_depot' ? createDefaultRuralDepotCrew(b.id) : undefined;
+    if (!st && !univCrew && !townHallCrew && !tradeSchoolCrew && !cathedralCrew && !ruralDepotCrew) continue;
 
     const crewSources: Array<{
       list?: Array<{
@@ -246,6 +251,7 @@ export function getCityHousingPools(
       { list: townHallCrew },
       { list: tradeSchoolCrew },
       { list: cathedralCrew },
+      { list: ruralDepotCrew },
     ];
 
     for (const src of crewSources) {

@@ -13,10 +13,10 @@ const STAGE_LABELS: Record<FarmCycleStage, { label: string; icon: string }> = {
   plowing: { label: 'Orka', icon: '🚜' },
   sowing: { label: 'Zasiew', icon: '🌱' },
   fertilizing: { label: 'Nawożenie', icon: '🧪' },
-  weeding: { label: 'Pielenie', icon: '🌿' },
   growing: { label: 'Wzrost', icon: '🌾' },
   harvesting: { label: 'Żniwa', icon: '🚜' },
   storing_selling: { label: 'Młocka', icon: '🌾' },
+  selling: { label: 'Dostawa do skupu', icon: '🚚' },
 };
 
 function drawRoundRect(
@@ -52,6 +52,7 @@ export interface FarmOverlayParams {
   tileW: number;
   tileH: number;
   drawY: number;
+  labelBottomY?: number;
   farmState?: FarmCapitalismState;
   ownedHorsesCount?: number;
   clockDate?: GameDate;
@@ -93,26 +94,88 @@ export function renderFarmProgressOverlay(p: FarmOverlayParams) {
   const scale = currentPlotWidth / (p.catItem.baseWidth || 1075);
   const roofTopY = drawY + 243 * scale;
 
-  const collapsedW = 246;
-  const collapsedH = 46;
+  const collapsedW = 86;
+  const collapsedH = 26;
   const expandedW = 296;
   const expandedH = 74;
 
   // Wykrywanie hover myszy
   const mouse = p.mouseWorldPos;
-  const testY = roofTopY - expandedH - 12;
+  const collapsedX = centerX - collapsedW / 2;
+  const collapsedY = p.labelBottomY !== undefined ? p.labelBottomY + 4 : roofTopY - collapsedH - 10;
+  const testY = p.labelBottomY !== undefined ? collapsedY : roofTopY - expandedH - 12;
   const isHovered = Boolean(
     mouse &&
-      mouse.x >= centerX - expandedW / 2 - 8 &&
-      mouse.x <= centerX + expandedW / 2 + 8 &&
-      mouse.y >= testY - 8 &&
-      mouse.y <= roofTopY + 8
+      ((mouse.x >= collapsedX - 8 &&
+        mouse.x <= collapsedX + collapsedW + 8 &&
+        mouse.y >= collapsedY - 8 &&
+        mouse.y <= collapsedY + collapsedH + 8) ||
+        (mouse.x >= centerX - expandedW / 2 - 8 &&
+          mouse.x <= centerX + expandedW / 2 + 8 &&
+          mouse.y >= testY - 8 &&
+          mouse.y <= testY + expandedH + 8))
   );
+
+  // Wykorzystanie zasobów (energia/konie, praca/załoga, nasiona/obornik)
+  const hasEnergy = ownedHorses >= 1;
+  const hasCrew = (farmCap.crew?.length ?? 0) >= 1;
+  const hasSeed =
+    farmCap.seedSource === 'market' ||
+    (farmCap.grainStockKg?.[farmCap.cropType || 'pszenica'] ?? farmCap.wheatStockKg ?? 0) > 0;
+  const resourceChecks = [hasEnergy ? 100 : 0, hasCrew ? 100 : 0, hasSeed ? 100 : 0];
+  const utilizationPct = isReady ? Math.min(...resourceChecks) : Math.min(...resourceChecks, 50);
+
+  if (!isHovered) {
+    const hasWarn = Boolean(farmState?.manureShortageWarning);
+    const statusBorder = !isReady ? '#f43f5e' : hasWarn ? '#f59e0b' : '#10b981';
+    const statusSymbol = !isReady ? '✕' : hasWarn ? '!' : '✓';
+    const statusColor = !isReady ? '#fb7185' : hasWarn ? '#fbbf24' : '#34d399';
+
+    ctx.save();
+    ctx.shadowColor = !isReady
+      ? 'rgba(244, 63, 94, 0.45)'
+      : hasWarn
+      ? 'rgba(245, 158, 11, 0.45)'
+      : 'rgba(16, 185, 129, 0.4)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+
+    drawRoundRect(ctx, collapsedX, collapsedY, collapsedW, collapsedH, 13);
+    ctx.fillStyle = 'rgba(18, 16, 14, 0.94)';
+    ctx.fill();
+    ctx.strokeStyle = statusBorder;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    const cy = collapsedY + collapsedH / 2;
+
+    ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = statusColor;
+    ctx.fillText(statusSymbol, collapsedX + 9, cy);
+
+    ctx.font = '13px "Segoe UI Emoji", "Apple Color Emoji", system-ui, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(crop.icon, collapsedX + 23, cy + 0.5);
+
+    ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#fef3c7';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${utilizationPct}%`, collapsedX + collapsedW - 9, cy);
+
+    ctx.restore();
+    return;
+  }
 
   const pillW = isHovered ? expandedW : collapsedW;
   const pillH = isHovered ? expandedH : collapsedH;
   const pillX = centerX - pillW / 2;
-  const pillY = roofTopY - pillH - 12;
+  const pillY = p.labelBottomY !== undefined ? collapsedY : roofTopY - pillH - 12;
 
   ctx.save();
 

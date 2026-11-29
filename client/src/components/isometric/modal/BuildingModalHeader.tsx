@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { BuildingState, PlacedBuilding } from '../types';
+import { CATALOG } from '../catalog';
 import type { UseGameClockReturn } from '../clock/useGameClock';
-import { formatGameDate } from '../clock/gameClockTypes';
 import { FRUITS_CONFIG } from './orchard/orchardTypes';
 import type { ProductionChecklistResult } from './productionChecklist';
 import { ProductionChecklistModal } from './BusinessSummaryTab';
@@ -26,7 +26,7 @@ export const BuildingModalHeader: React.FC<BuildingModalHeaderProps> = ({
   isOrchard,
   checklist,
   onGoToSummary,
-  clock,
+  clock: _clock,
   onClose,
 }) => {
   const [showChecklistModal, setShowChecklistModal] = useState(false);
@@ -40,6 +40,13 @@ export const BuildingModalHeader: React.FC<BuildingModalHeaderProps> = ({
     ? firstWheatFarmer.name.trim().split(/\s+/).slice(-1)[0]
     : '';
 
+  const PLANTATION_PREFIX: Record<string, string> = {
+    rubber_plantation: 'Plantacja kauczuku',
+    tobacco_plantation: 'Plantacja tytoniu',
+    cotton_plantation: 'Plantacja bawełny',
+    sugar_beet_farm: 'Plantacja trzciny cukrowej',
+  };
+
   const displayName =
     building.typeId === 'livestock_farm' && building.name === 'Farma Bydła i Owiec'
       ? 'Farma Hodowlana'
@@ -47,6 +54,8 @@ export const BuildingModalHeader: React.FC<BuildingModalHeaderProps> = ({
       ? firstFarmerSurname
         ? `Farma zbożowa ${firstFarmerSurname}`
         : 'Farma Zbożowa'
+      : PLANTATION_PREFIX[building.typeId] && building.name.startsWith('Farma zbożowa')
+      ? building.name.replace(/^Farma zbożowa/, PLANTATION_PREFIX[building.typeId])
       : building.name;
 
   const fullTitle =
@@ -61,14 +70,24 @@ export const BuildingModalHeader: React.FC<BuildingModalHeaderProps> = ({
   const isWorkingHorseNoFeed =
     hasActiveWorkingHorses && (buildingState.horseFeedStockKg ?? 0) <= 0;
   const isNoFeed = isLivestockNoFeed || isWorkingHorseNoFeed;
+  const catItem = CATALOG.find((c) => c.typeId === building.typeId);
+  const thumbSrc = catItem?.spriteBaseName
+    ? `/sprites/assets_1880/${catItem.spriteBaseName}_norm.png`
+    : null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-2 flex-shrink-0">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#cfa154]/30 pb-3 mb-1 flex-shrink-0">
       <div className="flex flex-wrap items-center gap-3 min-w-0">
-        <span className="text-xs tracking-wider uppercase font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-500/40 shadow-sm shrink-0">
-          Epoka 1 • {clock ? formatGameDate(clock.date) : '1880'}
-        </span>
-        <h2 className="text-lg sm:text-xl font-bold font-serif text-amber-100 truncate">
+        {thumbSrc && (
+          <div className="w-[200px] h-[120px] rounded-lg bg-stone-950/90 border border-[#cfa154]/50 overflow-hidden flex items-center justify-center shrink-0 shadow-sm p-1">
+            <img
+              src={thumbSrc}
+              alt={fullTitle}
+              className="w-full h-full object-contain"
+            />
+          </div>
+        )}
+        <h2 className="text-xl sm:text-2xl font-bold font-serif text-[#f7eedc] truncate">
           {fullTitle}
         </h2>
         {checklist &&
@@ -101,29 +120,6 @@ export const BuildingModalHeader: React.FC<BuildingModalHeaderProps> = ({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        {clock && building.typeId !== 'trade_ship' && (
-          <div className="flex items-center gap-1.5 font-mono mr-1">
-            <button
-              onClick={clock.togglePlay}
-              className="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-100 text-xs font-bold cursor-pointer transition-colors"
-            >
-              {clock.isPlaying ? '⏸️' : '▶️'}
-            </button>
-            {[1, 2, 5].map((sp) => (
-              <button
-                key={sp}
-                onClick={() => clock.setSpeed(sp)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                  clock.speed === sp
-                    ? 'bg-amber-500 text-stone-950 shadow-sm'
-                    : 'text-stone-300 hover:text-white bg-stone-800/80 border border-stone-700'
-                }`}
-              >
-                {sp}x
-              </button>
-            ))}
-          </div>
-        )}
         <button
           onClick={onClose}
           className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"

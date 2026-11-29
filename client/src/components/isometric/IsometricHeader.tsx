@@ -1,4 +1,5 @@
 import React from 'react';
+import { getCurrentCompanyName } from './modal/industrySupplyConfig';
 import type { UseGameClockReturn } from './clock/useGameClock';
 import { formatGameDate } from './clock/gameClockTypes';
 
@@ -21,7 +22,7 @@ export const IsometricHeader: React.FC<IsometricHeaderProps> = ({
         {formatGameDate(date)}
       </span>
       <span className="text-stone-500">•</span>
-      <span className="font-bold tracking-wide text-sky-300">JOHN BIG</span>
+      <span className="font-bold tracking-wide text-sky-300">{getCurrentCompanyName()}</span>
       <span className="text-stone-500">•</span>
       <span className="font-bold text-emerald-400 text-base sm:text-lg">
         £ {gold.toLocaleString('en-US')}

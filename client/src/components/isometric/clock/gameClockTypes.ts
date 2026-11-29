@@ -35,10 +35,10 @@ export const AGRICULTURAL_SCHEDULE: {
   { stage: 'fertilizing', months: [3], seasonName: 'Przedwiośnie • Nawożenie naturalne 1880' },
   { stage: 'plowing', months: [4], seasonName: 'Wczesna Wiosna • Orka i wymieszanie nawozu' },
   { stage: 'sowing', months: [5], seasonName: 'Wiosna • Zasiew ziarna' },
-  { stage: 'weeding', months: [6], seasonName: 'Wczesne Lato • Pielenie i oprysk' },
-  { stage: 'growing', months: [7], seasonName: 'Pełnia Lata • Wzrost i dojrzewanie' },
+  { stage: 'growing', months: [6, 7], seasonName: 'Lato • Wzrost i dojrzewanie' },
   { stage: 'harvesting', months: [8], seasonName: 'Późne Lato • Żniwa i omłot' },
-  { stage: 'storing_selling', months: [9, 10, 11, 12], seasonName: 'Jesień/Zima • Młocka i czyszczenie ziarna' },
+  { stage: 'storing_selling', months: [9, 10], seasonName: 'Jesień • Młocka i czyszczenie ziarna' },
+  { stage: 'selling', months: [11, 12], seasonName: 'Zima • Dostawa do skupu i wysyłka' },
 ];
 
 export function getStageForMonth(month: number): FarmCycleStage {

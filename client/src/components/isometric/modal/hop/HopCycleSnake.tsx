@@ -26,7 +26,7 @@ const STAGES_CONFIG: HopStageMeta[] = [
   { id: 'stripping', num: 5, label: 'Olistywanie Dolne', shortLabel: 'Olistywanie', icon: '🌿', desc: 'Opcjonalne obrywanie dolnych liści do 1 metra (chroni przed mączniakiem i szkodnikami, +180 kg).', requiredProfessionLabel: 'Rolnik (Pielarz)', isOptional: true },
   { id: 'growing', num: 6, label: 'Dojrzewanie pod Okiem Mistrza', shortLabel: 'Wzrost & Szyszka', icon: '🍃', desc: 'Bujne zielone pnącza pod czujnym okiem mistrza chmielarstwa z Kent.', requiredProfessionLabel: 'Nadzór Chmielarza' },
   { id: 'harvesting', num: 7, label: 'Zbiór Szyszek do Koszy', shortLabel: 'Zbiór Szyszek', icon: '🧺', desc: 'Ścinanie pędów, ręczne zrywanie dojrzałych, lepkich od lupuliny szyszek do wielkich koszy.', requiredProfessionLabel: 'Rolnik (Zbieracz)' },
-  { id: 'drying_selling', num: 8, label: 'Suszenie w Oast House i Zbyt', shortLabel: 'Oast & Zbyt', icon: '💰', desc: 'Suszenie gorącym powietrzem w Oast House z białą wiatrownicą, prasowanie w kieszenie i sprzedaż.', requiredProfessionLabel: 'Kupiec / Chmielarz' },
+  { id: 'drying_selling', num: 8, label: 'Dostawa do skupu', shortLabel: 'Dostawa do skupu', icon: '🚚', desc: 'Dostawa wysuszonych i sprasowanych bel chmielu do miejskiego skupu i w kontraktach.', requiredProfessionLabel: 'Kupiec / Chmielarz' },
 ];
 
 export const HopCycleSnake: React.FC<HopCycleSnakeProps> = ({

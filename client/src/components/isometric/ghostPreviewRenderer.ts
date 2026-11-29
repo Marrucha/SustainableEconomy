@@ -19,6 +19,8 @@ import {
   canPlaceCottonField,
   isTobaccoField,
   canPlaceTobaccoField,
+  isSugarCaneField,
+  canPlaceSugarCaneField,
   isBuildingAdjacentToRoad,
 } from './pastureTopology';
 
@@ -129,6 +131,9 @@ export function renderGhostPreview(p: GhostPreviewParams) {
     const tobaccoFieldValid =
       !isTobaccoField(selectedType.typeId) ||
       canPlaceTobaccoField(hoverTile, curSizeX, curSizeY, placedBuildings);
+    const sugarCaneFieldValid =
+      !isSugarCaneField(selectedType.typeId) ||
+      canPlaceSugarCaneField(hoverTile, curSizeX, curSizeY, placedBuildings);
     const isAgriculturalModule =
       isPasture(selectedType.typeId) ||
       isWheatField(selectedType.typeId) ||
@@ -136,8 +141,10 @@ export function renderGhostPreview(p: GhostPreviewParams) {
       isHopField(selectedType.typeId) ||
       isRubberField(selectedType.typeId) ||
       isCottonField(selectedType.typeId) ||
-      isTobaccoField(selectedType.typeId);
+      isTobaccoField(selectedType.typeId) ||
+      isSugarCaneField(selectedType.typeId);
     const isRoadExempt =
+      mapType === 'rural' ||
       isAgriculturalModule ||
       selectedType.typeId === 'city_miniature' ||
       selectedType.typeId === 'oak' ||
@@ -160,6 +167,7 @@ export function renderGhostPreview(p: GhostPreviewParams) {
       rubberFieldValid &&
       cottonFieldValid &&
       tobaccoFieldValid &&
+      sugarCaneFieldValid &&
       roadValid &&
       woodcutterValid &&
       gold >= selectedType.cost;
@@ -232,7 +240,8 @@ export function renderGhostPreview(p: GhostPreviewParams) {
     ctx.globalAlpha = 1.0;
     const maxRuralTiles = 32;
     const eff = Math.min(100, Math.round((woodcutterForestCount / maxRuralTiles) * 100));
-    const hasRoad = isBuildingAdjacentToRoad(hoverTile, curSizeX, curSizeY, terrainTiles);
+    const hasRoad =
+      mapType === 'rural' || isBuildingAdjacentToRoad(hoverTile, curSizeX, curSizeY, terrainTiles);
 
     let label = `🌲 Las: ${woodcutterForestCount}/${maxRuralTiles} pól • Wydajność: ${eff}%`;
     let isOk = canBuild;

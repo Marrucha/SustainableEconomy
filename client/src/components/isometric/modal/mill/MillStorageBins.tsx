@@ -11,6 +11,7 @@ import {
 import {
   formatSupplierOrderLabel,
   getIncomingSalesContracts,
+  getProducerMarketAvailability,
   type WorldSupplierBuilding,
 } from '../industrySupplyConfig';
 import { CROPS_CONFIG } from '../farmGridTypes';
@@ -58,9 +59,21 @@ export const MillStorageBins: React.FC<MillStorageBinsProps> = ({
     cost: 0,
     mapType: 'city',
   };
+  const currentMill = allWorldBuildings.find((b) => b.id === buildingId);
+  const isRuralMill = currentMill?.mapType === 'rural';
   const wheatFarms = [
     shipSupplier,
-    ...allWorldBuildings.filter((b) => b.typeId === 'wheat_farm'),
+    ...allWorldBuildings.filter(
+      (b) =>
+        b.typeId === 'wheat_farm' &&
+        (isRuralMill ||
+          getProducerMarketAvailability(
+            b,
+            buildingsState[b.id],
+            allWorldBuildings,
+            buildingsState
+          ).isAvailable)
+    ),
   ];
   const activeOrders = getMillGrainOrders(state);
 

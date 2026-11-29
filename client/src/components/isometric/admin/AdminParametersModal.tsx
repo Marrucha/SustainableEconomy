@@ -28,13 +28,19 @@ const SECTIONS: { title: string; subtitle: string; fields: FieldSpec[] }[] = [
     title: '🌾 Farma Zbożowa',
     subtitle: 'Areał, wydajność pracy, nawożenie i pojemności magazynowe farmy zbożowej',
     fields: [
-      { key: 'farmBaseHectares', label: 'Bazowy areał farmy zbożowej', unit: 'ha', min: 1, max: 50, step: 1 },
+      { key: 'farmBaseHectares', label: 'Bazowy areał farmy zbożowej (8×6)', unit: 'ha', min: 1, max: 50, step: 1 },
+      { key: 'plantationBaseHectares', label: 'Bazowy areał plantacji (4×4)', unit: 'ha', min: 1, max: 20, step: 1 },
       { key: 'farmerWorkCapacityHa', label: 'Areał obrabiany przez 1 rolnika', unit: 'ha/rolnik', min: 1, max: 50, step: 1 },
       { key: 'horseWorkCapacityHa', label: 'Areał obrabiany przez 1 konia', unit: 'ha/koń', min: 0.5, max: 20, step: 0.5 },
       { key: 'manurePerHa100Kg', label: 'Dawka obornika na 1 ha (100% nawożenia)', unit: 'kg/ha', min: 500, max: 50000, step: 500 },
       { key: 'grainSiloBaseCapacityKg', label: 'Bazowa pojemność spichlerza (poziom 1)', unit: 'kg', min: 1000, max: 100000, step: 500 },
       { key: 'strawStackBaseCapacityKg', label: 'Bazowa pojemność stogu słomy (poziom 1)', unit: 'kg', min: 1000, max: 100000, step: 500 },
       { key: 'manureBinBaseCapacityKg', label: 'Bazowa pojemność płyty obornikowej (poziom 1)', unit: 'kg', min: 1000, max: 100000, step: 500 },
+      { key: 'farmSeedCostMarketGbp', label: 'Koszt zakupu nasion z rynku', unit: '£/cykl', min: 0, max: 200, step: 1 },
+      { key: 'farmIrrigationCostPerHaGbp', label: 'Koszt nawadniania na 1 ha', unit: '£/ha', min: 0, max: 50, step: 1 },
+      { key: 'farmGrainMonthlyQualityLossPercent', label: 'Miesięczny spadek jakości ziarna w spichlerzu', unit: '%/msc', min: 0, max: 10, step: 0.5 },
+      { key: 'rubberToolsPerHaYear', label: 'Roczne zużycie narzędzi na plantacji kauczuku', unit: 'szt./ha', min: 1, max: 50, step: 1 },
+      { key: 'rubberToolUnitPriceGbp', label: 'Cena bazowa narzędzia (Stolarnia)', unit: '£/szt.', min: 1, max: 100, step: 1 },
     ],
   },
   {
@@ -70,12 +76,35 @@ const SECTIONS: { title: string; subtitle: string; fields: FieldSpec[] }[] = [
       { key: 'manurePenCapacityKg', label: 'Pojemność zagrody na 1 zwierzę', unit: 'kg/szt.', min: 200, max: 5000, step: 50 },
     ],
   },
+  {
+    title: '⚖️ Podatki i Regulacja Ekonomii',
+    subtitle: 'Podatek stały pobierany miesięcznie (4 tyg.) oraz podatek od dodatnich zysków',
+    fields: [
+      { key: 'taxWeeklyBuildingGbp', label: 'Podatek stały od budynku prywatnego', unit: '£/tydz.', min: 0, max: 200, step: 1 },
+      { key: 'taxWeeklyFieldGbp', label: 'Podatek stały od pola / pastwiska', unit: '£/tydz.', min: 0, max: 100, step: 1 },
+      { key: 'taxProfitPercent', label: 'Podatek od zysku (miasto/przemysł — msc)', unit: '%', min: 0, max: 50, step: 1 },
+      { key: 'taxAgricultureProfitPercent', label: 'Podatek od zysku (rolnictwo — rocznie)', unit: '%', min: 0, max: 50, step: 1 },
+    ],
+  },
+  {
+    title: '🏭 Przemysł, Skup i Miasto',
+    subtitle: 'Wydajność zakładów, marża Skupu i Statku oraz pojemność budynków mieszkalnych',
+    fields: [
+      { key: 'millBaseDailyGrainKg', label: 'Bazowy przerób dzienny młyna', unit: 'kg/dzień', min: 100, max: 20000, step: 100 },
+      { key: 'bakeryBaseDailyFlourKg', label: 'Bazowy wypiek dzienny piekarni (mąka)', unit: 'kg/dzień', min: 20, max: 5000, step: 10 },
+      { key: 'ruralDepotCommissionPercent', label: 'Prowizja Skupu Surowców Wiejskich', unit: '%', min: 0, max: 50, step: 1 },
+      { key: 'tradeShipImportMarkupPercent', label: 'Narzut importu Statku Handlowego', unit: '%', min: 0, max: 100, step: 1 },
+      { key: 'workersPerTenement', label: 'Robotników na 1 kamienicę robotniczą', unit: 'osób', min: 4, max: 60, step: 1 },
+      { key: 'managersPerMiddleTenement', label: 'Mieszczan na 1 kamienicę mieszczańską', unit: 'osób', min: 2, max: 40, step: 1 },
+      { key: 'elitePerVilla', label: 'Elity na 1 willę', unit: 'osób', min: 1, max: 20, step: 1 },
+    ],
+  },
 ];
 
 export const AdminParametersModal: React.FC<AdminParametersModalProps> = ({ isOpen, onClose }) => {
   const [form, setForm] = useState<GameParametersConfig>(() => loadGameParameters());
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'general' | 'grain_farm' | 'livestock_farm'>('grain_farm');
+  const [activeTab, setActiveTab] = useState<'general' | 'grain_farm' | 'livestock_farm' | 'economy' | 'taxes'>('grain_farm');
   const [livestockSubTab, setLivestockSubTab] = useState<'repro' | 'biology'>('repro');
 
   useEffect(() => {
@@ -169,6 +198,8 @@ export const AdminParametersModal: React.FC<AdminParametersModalProps> = ({ isOp
           { id: 'general', label: '🌐 Ogólne' },
           { id: 'grain_farm', label: '🌾 Farma Zbożowa' },
           { id: 'livestock_farm', label: '🐎 Farma Hodowlana' },
+          { id: 'economy', label: '🏭 Przemysł, Skup i Miasto' },
+          { id: 'taxes', label: '⚖️ Podatki' },
         ] as const).map((tab) => (
           <button
             key={tab.id}
@@ -281,6 +312,74 @@ export const AdminParametersModal: React.FC<AdminParametersModalProps> = ({ isOp
                 </div>
               </section>
             ))}
+
+          {activeTab === 'economy' && [SECTIONS[4]].map((sec) => (
+            <section
+              key={sec.title}
+              className="bg-stone-900/80 border border-stone-800 rounded-xl p-4 flex flex-col gap-3"
+            >
+              <div className="border-b border-stone-800 pb-2">
+                <h2 className="text-sm font-bold text-amber-200">{sec.title}</h2>
+                <p className="text-[11px] text-stone-400">{sec.subtitle}</p>
+              </div>
+              <div className="flex flex-col gap-2.5">
+                {sec.fields.map((f) => (
+                  <label key={f.key} className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-stone-200">{f.label}</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <input
+                        type="number"
+                        min={f.min}
+                        max={f.max}
+                        step={f.step ?? 1}
+                        value={form[f.key]}
+                        onChange={(e) => handleChange(f.key, e.target.value)}
+                        className="w-20 px-2 py-1 rounded bg-stone-950 border border-stone-700 text-right font-mono text-amber-200 focus:outline-none focus:border-amber-500"
+                      />
+                      <span className="w-16 text-[11px] text-stone-400">{f.unit}</span>
+                      <span className="text-[10px] text-stone-500" title="Wartość domyślna">
+                        ({DEFAULT_GAME_PARAMETERS[f.key]})
+                      </span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          {activeTab === 'taxes' && [SECTIONS[3]].map((sec) => (
+            <section
+              key={sec.title}
+              className="bg-stone-900/80 border border-stone-800 rounded-xl p-4 flex flex-col gap-3"
+            >
+              <div className="border-b border-stone-800 pb-2">
+                <h2 className="text-sm font-bold text-amber-200">{sec.title}</h2>
+                <p className="text-[11px] text-stone-400">{sec.subtitle}</p>
+              </div>
+              <div className="flex flex-col gap-2.5">
+                {sec.fields.map((f) => (
+                  <label key={f.key} className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-stone-200">{f.label}</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <input
+                        type="number"
+                        min={f.min}
+                        max={f.max}
+                        step={f.step ?? 1}
+                        value={form[f.key]}
+                        onChange={(e) => handleChange(f.key, e.target.value)}
+                        className="w-20 px-2 py-1 rounded bg-stone-950 border border-stone-700 text-right font-mono text-amber-200 focus:outline-none focus:border-amber-500"
+                      />
+                      <span className="w-16 text-[11px] text-stone-400">{f.unit}</span>
+                      <span className="text-[10px] text-stone-500" title="Wartość domyślna">
+                        ({DEFAULT_GAME_PARAMETERS[f.key]})
+                      </span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </section>
+          ))}
 
           {activeTab === 'general' && (
             <section className="bg-stone-900/80 border border-stone-800 rounded-xl p-4 flex flex-col gap-3">

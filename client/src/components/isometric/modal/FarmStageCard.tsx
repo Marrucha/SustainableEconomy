@@ -32,9 +32,13 @@ interface FarmStageCardProps {
   enableIrrigation?: boolean;
   agronomist: FarmAgronomist;
   cropType?: CropType;
+  buildingTypeId?: string;
   currentFarmStage?: FarmCycleStage;
   growingWeather?: FarmWeatherType;
   harvestWeather?: FarmWeatherType;
+  hasHorses?: boolean;
+  ruralDepotTransportHired?: boolean;
+  onToggleRuralDepotTransport?: () => void;
   grainSalePricePerTon?: number;
   onChangeGrainSalePrice?: (pricePerTon: number) => void;
   onChangeCropType?: (newCrop: CropType) => void;
@@ -64,13 +68,17 @@ export const FarmStageCard: React.FC<FarmStageCardProps> = ({
   fertilizingLevel,
   manureStockKg = 0,
   manureRequiredKg = 0,
-  enableWeeding,
+  enableWeeding: _enableWeeding,
   enableIrrigation = false,
   agronomist,
   cropType = 'pszenica',
+  buildingTypeId,
   currentFarmStage,
   growingWeather,
   harvestWeather,
+  hasHorses = false,
+  ruralDepotTransportHired = false,
+  onToggleRuralDepotTransport,
   grainSalePricePerTon,
   onChangeGrainSalePrice,
   onChangeCropType,
@@ -80,7 +88,7 @@ export const FarmStageCard: React.FC<FarmStageCardProps> = ({
   onHireAgronomist,
   onToggleFertilizing,
   onChangeFertilizingLevel,
-  onToggleWeeding,
+  onToggleWeeding: _onToggleWeeding,
   onToggleIrrigation,
   onToggleSeedSource,
   onToggleWheatDestination: _onToggleWheatDestination,
@@ -220,47 +228,82 @@ export const FarmStageCard: React.FC<FarmStageCardProps> = ({
       {/* 2. SZYBKIE PRZEŁĄCZNIKI */}
       {stage.id === 'seed_intake' && (
         <div className="my-0.5 flex items-center justify-between text-[11px] leading-tight">
-          <span className="text-stone-700 text-[11px]">Źródło nasion:</span>
+          <span className="text-stone-700 text-[11px]">
+            {buildingTypeId === 'rubber_plantation'
+              ? 'Zakup narzędzi:'
+              : buildingTypeId === 'sugar_beet_farm'
+              ? 'Sadzonki / Narzędzia:'
+              : 'Źródło nasion:'}
+          </span>
           <button
             onClick={onToggleSeedSource}
             className="px-2 py-0.5 rounded-md bg-stone-300 border border-stone-400 text-stone-900 font-bold text-[11px] cursor-pointer hover:bg-stone-400/60 transition-colors"
           >
-            {seedSource === 'market' ? 'Rynek (£22)' : 'Spichlerz (0£)'}
+            {buildingTypeId === 'rubber_plantation'
+              ? seedSource === 'market'
+                ? '🚢 Statek (£22)'
+                : '🪚 Stolarnia'
+              : seedSource === 'market'
+              ? 'Rynek (£22)'
+              : 'Spichlerz (0£)'}
           </button>
         </div>
       )}
 
-      {stage.id === 'sowing' && (
-        <div className="my-0.5 space-y-1 text-xs leading-snug">
-          <div className="flex items-center justify-between">
-            <span className="text-stone-700 text-[11px] flex items-center gap-1">
-              <span>Wybór zboża:</span>
-              <span
-                title="Spichlerz ma 1 komorę (10 t) — opróżnij ją tylko wtedy, gdy zmieniasz gatunek zasiewu."
-                className="w-4 h-4 rounded-full bg-stone-300 hover:bg-stone-400 text-stone-800 text-[10px] inline-flex items-center justify-center cursor-help"
-              >
-                ?
+      {stage.id === 'sowing' && (() => {
+        const FIXED_PLANT_CROPS: Record<string, string> = {
+          rubber_plantation: '🌳 Kauczuk naturalny',
+          tobacco_plantation: '🍂 Tytoń szlachetny',
+          cotton_plantation: '☁️ Bawełna włóknista',
+          sugar_beet_farm: '🎋 Trzcina cukrowa',
+          flax_farm: '🌿 Len włóknisty',
+          hop_farm: '🍺 Chmiel browarny',
+        };
+        const fixedLabel = buildingTypeId ? FIXED_PLANT_CROPS[buildingTypeId] : undefined;
+        if (fixedLabel) {
+          return (
+            <div className="my-0.5 space-y-1 text-xs leading-snug">
+              <div className="flex items-center justify-between">
+                <span className="text-stone-700 text-[11px]">Uprawa stała:</span>
+              </div>
+              <div className="w-full bg-stone-100 border border-stone-400 rounded-lg py-0.5 px-2 text-stone-900 font-bold text-xs">
+                {fixedLabel}
+              </div>
+            </div>
+          );
+        }
+        return (
+          <div className="my-0.5 space-y-1 text-xs leading-snug">
+            <div className="flex items-center justify-between">
+              <span className="text-stone-700 text-[11px] flex items-center gap-1">
+                <span>Wybór zboża:</span>
+                <span
+                  title="Spichlerz ma 1 komorę (10 t) — opróżnij ją tylko wtedy, gdy zmieniasz gatunek zasiewu."
+                  className="w-4 h-4 rounded-full bg-stone-300 hover:bg-stone-400 text-stone-800 text-[10px] inline-flex items-center justify-center cursor-help"
+                >
+                  ?
+                </span>
               </span>
-            </span>
-            <span className="text-amber-900 font-bold text-[11px] font-mono">
-              {CROPS_CONFIG[cropType]?.name || 'Pszenica'}
-            </span>
+              <span className="text-amber-900 font-bold text-[11px] font-mono">
+                {CROPS_CONFIG[cropType]?.name || 'Pszenica'}
+              </span>
+            </div>
+            <select
+              value={cropType}
+              onChange={(e) => onChangeCropType && onChangeCropType(e.target.value as CropType)}
+              className="w-full bg-stone-100 border border-stone-400 rounded-lg py-0.5 px-2 text-stone-900 font-bold text-xs cursor-pointer"
+            >
+              {Object.values(CROPS_CONFIG).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.icon} {c.name} (£{c.marketPricePerTon}/t)
+                </option>
+              ))}
+            </select>
           </div>
-          <select
-            value={cropType}
-            onChange={(e) => onChangeCropType && onChangeCropType(e.target.value as CropType)}
-            className="w-full bg-stone-100 border border-stone-400 rounded-lg py-0.5 px-2 text-stone-900 font-bold text-xs cursor-pointer"
-          >
-            {Object.values(CROPS_CONFIG).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.icon} {c.name} (£{c.marketPricePerTon}/t)
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+        );
+      })()}
 
-      {stage.id === 'fertilizing' && (() => {
+      {stage.id === 'fertilizing' && buildingTypeId !== 'rubber_plantation' && (() => {
         const activeLevel: FertilizingLevel = !enableFertilizing ? 0 : (fertilizingLevel ?? 100);
         const setLevel = (lvl: FertilizingLevel) => {
           if (onChangeFertilizingLevel) {
@@ -304,23 +347,6 @@ export const FarmStageCard: React.FC<FarmStageCardProps> = ({
           </div>
         );
       })()}
-
-      {stage.id === 'weeding' && (
-        <div className="my-0.5 space-y-1 text-[10px] leading-tight">
-          <label className="flex items-center justify-between gap-1 cursor-pointer">
-            <span className={enableWeeding ? 'text-emerald-900 font-bold whitespace-nowrap' : 'text-stone-600 whitespace-nowrap'}>
-              🌿 Pielenie ręczne (+5% plonu)
-            </span>
-            <input
-              type="checkbox"
-              title="Włącz/wyłącz pielenie"
-              checked={enableWeeding}
-              onChange={(e) => onToggleWeeding(e.target.checked)}
-              className="accent-emerald-600 w-3.5 h-3.5 cursor-pointer shrink-0"
-            />
-          </label>
-        </div>
-      )}
 
       {stage.id === 'growing' && (() => {
         const showWeather =
@@ -403,6 +429,31 @@ export const FarmStageCard: React.FC<FarmStageCardProps> = ({
           </div>
         );
       })()}
+
+      {stage.id === 'selling' && (
+        <div className="my-1 space-y-1 text-[10px] leading-tight">
+          {hasHorses ? (
+            <div className="px-2 py-1 rounded-md bg-emerald-100 border border-emerald-500/60 text-emerald-900 font-bold text-center">
+              🐎 Własny transport konny do skupu
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onToggleRuralDepotTransport}
+              className={`w-full py-1 px-2 rounded-md border font-bold cursor-pointer transition-colors ${
+                ruralDepotTransportHired
+                  ? 'bg-emerald-100 border-emerald-600 text-emerald-900 hover:bg-emerald-200'
+                  : 'bg-amber-100 border-amber-600 text-amber-900 hover:bg-amber-200'
+              }`}
+              title="Brak własnych koni — wynajmij Miejską Firmę Transportową, aby dostarczać produkty do Skupu."
+            >
+              {ruralDepotTransportHired
+                ? '✓ Wynajęto: Miejska Firma Transp.'
+                : '🚚 Wynajmij Miejską Firmę Transp.'}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* 3. INFORMACJA O WYŁĄCZONYM ETAPIE OPCJONALNYM (OBSADA PRZEZ IKONKĘ LUDZIKA W NAGŁÓWKU) */}
       {stage.id !== 'growing' && isOptionalAndDisabled && (

@@ -344,7 +344,7 @@ export const FarmCrewTab: React.FC<FarmCrewTabProps> = ({ state, onUpdateState }
                   {isFarmer && (
                     <button
                       type="button"
-                      onClick={() => appendWorkerToStages(worker.id, ['plowing', 'sowing', 'fertilizing', 'weeding', 'harvesting'])}
+                      onClick={() => appendWorkerToStages(worker.id, ['plowing', 'sowing', 'fertilizing', 'harvesting', 'storing_selling'])}
                       className="px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-[10px] font-bold cursor-pointer"
                     >
                       ⚡ Pole
@@ -353,7 +353,7 @@ export const FarmCrewTab: React.FC<FarmCrewTabProps> = ({ state, onUpdateState }
                   {isMerchant && (
                     <button
                       type="button"
-                      onClick={() => appendWorkerToStages(worker.id, ['seed_intake', 'storing_selling'])}
+                      onClick={() => appendWorkerToStages(worker.id, ['seed_intake', 'selling'])}
                       className="px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-200 text-[10px] font-bold cursor-pointer"
                     >
                       ⚡ Handel

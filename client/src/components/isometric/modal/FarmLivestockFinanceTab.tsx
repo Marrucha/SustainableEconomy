@@ -24,7 +24,12 @@ export const FarmLivestockFinanceTab: React.FC<FarmLivestockFinanceTabProps> = (
   onUpdateState,
 }) => {
   const [subTab, setSubTab] = useState<'summary' | 'pricelist' | 'yields'>('summary');
-  const isFarm = building.typeId === 'wheat_farm';
+  const isFarm =
+    building.typeId === 'wheat_farm' ||
+    building.typeId === 'rubber_plantation' ||
+    building.typeId === 'tobacco_plantation' ||
+    building.typeId === 'cotton_plantation' ||
+    building.typeId === 'sugar_beet_farm';
 
   // Kontrakty odbiorców przemysłowych / usługowych wskazujące na ten budynek
   const industryBuyerLines: FinanceContractLine[] = [];
