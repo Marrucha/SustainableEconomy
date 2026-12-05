@@ -61,6 +61,14 @@ export function useIsometricAssets() {
       sand_pit_norm: '/sprites/assets_1880/sand_pit_norm.png?v=4',
       sand_pit_rot90: '/sprites/assets_1880/sand_pit_rot90.png?v=4',
       ped_elite_couple_sheet: '/sprites/assets_1880/pedestrians/elite_couple_sheet.png?v=2',
+      horse_cart_norm: '/sprites/assets_1880/horse_cart_norm.png?v=1',
+      horse_cart_rot90: '/sprites/assets_1880/horse_cart_rot90.png?v=1',
+      velocipede_norm: '/sprites/assets_1880/velocipede_norm.png?v=1',
+      velocipede_rot90: '/sprites/assets_1880/velocipede_rot90.png?v=1',
+      street_children_norm: '/sprites/assets_1880/street_children_norm.png?v=1',
+      street_children_rot90: '/sprites/assets_1880/street_children_rot90.png?v=1',
+      street_dog_norm: '/sprites/assets_1880/street_dog_norm.png?v=1',
+      street_dog_rot90: '/sprites/assets_1880/street_dog_rot90.png?v=1',
 
       // 2e. Wyręb Drewna 8x4 wiejski (4x2 miejski)
       woodcutter_8x4_norm: '/sprites/assets_1880/woodcutter_8x4_norm.png?v=2',
@@ -127,8 +135,8 @@ export function useIsometricAssets() {
       factory_rot90: '/sprites/assets_1880/factory_rot90.png?v=3',
       factory_medium_norm: '/sprites/assets_1880/factory_medium_norm.png?v=1',
       factory_medium_rot90: '/sprites/assets_1880/factory_medium_rot90.png?v=1',
-      factory_large_norm: '/sprites/assets_1880/factory_large_norm.png?v=5',
-      factory_large_rot90: '/sprites/assets_1880/factory_large_rot90.png?v=5',
+      factory_large_norm: '/sprites/assets_1880/factory_large_norm.png?v=6',
+      factory_large_rot90: '/sprites/assets_1880/factory_large_rot90.png?v=6',
       rubber_plantation_norm: '/sprites/assets_1880/rubber_plantation_norm.png?v=8',
       rubber_plantation_rot90: '/sprites/assets_1880/rubber_plantation_rot90.png?v=8',
       rubber_field_norm: '/sprites/assets_1880/rubber_field_norm.png?v=3',
@@ -183,8 +191,14 @@ export function useIsometricAssets() {
       // 6. Kamienica Robotnicza 1x2 / 2x1
       tenement_workers_norm: '/sprites/assets_1880/tenement_workers_norm.png',
       tenement_workers_rot90: '/sprites/assets_1880/tenement_workers_rot90.png',
+      tenement_mumbai_norm: '/sprites/assets_1880/tenement_mumbai_norm.png?v=1',
+      tenement_mumbai_rot90: '/sprites/assets_1880/tenement_mumbai_rot90.png?v=1',
+      tenement_workers_mumbai_norm: '/sprites/assets_1880/tenement_workers_mumbai_norm.png?v=1',
+      tenement_workers_mumbai_rot90: '/sprites/assets_1880/tenement_workers_mumbai_rot90.png?v=1',
       slums_east_end_norm: '/sprites/assets_1880/slums_east_end_norm.png?v=1',
       slums_east_end_rot90: '/sprites/assets_1880/slums_east_end_rot90.png?v=1',
+      slums_mumbai_norm: '/sprites/assets_1880/slums_mumbai_norm.png?v=1',
+      slums_mumbai_rot90: '/sprites/assets_1880/slums_mumbai_rot90.png?v=1',
 
       // 7. Kamienica Mieszczańska 1x2
       tenement_middle_norm: '/sprites/assets_1880/tenement_middle_norm.png?v=2',
@@ -194,9 +208,13 @@ export function useIsometricAssets() {
       tenement_elite_norm: '/sprites/assets_1880/tenement_elite_norm.png?v=2',
       tenement_elite_rot90: '/sprites/assets_1880/tenement_elite_rot90.png?v=2',
 
-      // 9. Wiktoriański Ratusz Miejski 3x3
+      // 9. Wiktoriański Ratusz Miejski 3x3 i Faktoria Kolonialna 3x3
       town_hall_norm: '/sprites/assets_1880/town_hall_norm.png?v=3',
       town_hall_rot90: '/sprites/assets_1880/town_hall_rot90.png?v=3',
+      colonial_factory_norm: '/sprites/assets_1880/colonial_factory_norm.png?v=1',
+      colonial_factory_rot90: '/sprites/assets_1880/colonial_factory_rot90.png?v=1',
+      bank_norm: '/sprites/assets_1880/bank_norm.png?v=4',
+      bank_rot90: '/sprites/assets_1880/bank_rot90.png?v=4',
 
       // 9b. Handel i Składy Miejskie 1880
       marketplace_norm: '/sprites/assets_1880/marketplace_norm.png?v=v2',
@@ -221,6 +239,8 @@ export function useIsometricAssets() {
       railway_station_rot90: '/sprites/assets_1880/railway_station_rot90.png?v=4',
       cathedral_norm: '/sprites/assets_1880/cathedral_norm.png?v=6',
       cathedral_rot90: '/sprites/assets_1880/cathedral_rot90.png?v=6',
+      colonial_church_norm: '/sprites/assets_1880/colonial_church_norm.png?v=1',
+      colonial_church_rot90: '/sprites/assets_1880/colonial_church_rot90.png?v=1',
       city_theatre_norm: '/sprites/assets_1880/city_theatre_norm.png?v=3',
       city_theatre_rot90: '/sprites/assets_1880/city_theatre_rot90.png?v=3',
       pumping_station_norm: '/sprites/assets_1880/pumping_station_norm.png?v=4',
@@ -236,6 +256,7 @@ export function useIsometricAssets() {
       rural_depot_norm: '/sprites/assets_1880/rural_depot_norm.png?v=6',
       rural_depot_rot90: '/sprites/assets_1880/rural_depot_rot90.png?v=6',
       horse_pasture_thumb: '/sprites/assets_1880/horse_pasture_thumb.png?v=1',
+      wheat_field_thumb: '/sprites/assets_1880/wheat_field_thumb.png?v=1',
       trade_ship_norm: '/sprites/assets_1880/trade_ship_norm.png?v=7',
       trade_ship_rot90: '/sprites/assets_1880/trade_ship_rot90.png?v=7',
       public_library_norm: '/sprites/assets_1880/public_library_norm.png?v=1',
@@ -284,6 +305,9 @@ export function useIsometricAssets() {
       tile_forest_oak: '/sprites/assets_1880/tile_forest_oak.png',
       tile_forest_pine: '/sprites/assets_1880/tile_forest_pine.png',
       tile_forest_grove: '/sprites/assets_1880/tile_forest_grove.png',
+      tile_forest_palm: '/sprites/assets_1880/tile_forest_palm.png?v=2',
+      tile_forest_banyan: '/sprites/assets_1880/tile_forest_banyan.png?v=2',
+      tile_forest_bamboo: '/sprites/assets_1880/tile_forest_bamboo.png?v=2',
     };
 
     const entries = Object.entries(assetUrls);

@@ -73,6 +73,8 @@ description: Główny rejestr ustaleń, zasad ekonomii, rozgrywki i promptów u�
 - **Firma Transportowa Miejska vs Prywatna:**
   - **Miejska Firma Transportowa** (`transport_company_municipal`) jest obecna w mieście **od początku gry** (budynek publiczny, bez ikonki firmy gracza, ukryty w menu budowy).
   - **Prywatną Firmę Transportową** (`transport_company`) gracz może **wybudować samodzielnie**.
+- **Zabudowa startowa przy porcie:**
+  - Od początku gry przy porcie stoją **2 budynki slumsów** (`slums_east_end` na `(4,0)` i `(4,2)`).
 - **Dostawa własna farmy końmi vs Miejska Firma Transportowa:**
   - Jeżeli farma **ma konie** (`ownedHorses` / konie na fermie), sama dostarcza produkty do Skupu (własny transport konny).
   - Jeżeli farma **nie ma koni**, musi wynająć **Miejską Firmę Transportową** na karcie sprzedawcy (`Dostawa do skupu`), aby jej produkty trafiły do Skupu.
@@ -85,3 +87,22 @@ description: Główny rejestr ustaleń, zasad ekonomii, rozgrywki i promptów u�
 
 - Wszystkie obiekty w `assets_1880` muszą trzymać ścisły rzut `2:1` (`avg_slope ≈ 0.5000`), mieć pełne, nieobcięte narożniki (`min_x >= 15`, `max_x <= 1008` w `1024×1024`), brak białych artefaktów przy płotkach/roślinach oraz weryfikację na `grid_verify_*.png`.
 - Referencją rozmiaru dla plantacji i pól `2×2` (wiejskie `4×4`) jest `tobacco_plantation_norm.png` / `sugar_beet_farm_norm.png` (z ludźmi w pełnej skali i jednolitym łanem na polach).
+
+
+## 9. Regiony Świata i Uprawy Kolonialne (Mumbaj, Indie Brytyjskie)
+- Na **Mapie Świata (`WorldMapView`)** poza **Londynem (Wielka Brytania)** znajduje się małe miasto kolonialne **Mumbaj (Indie Brytyjskie)** z własną mapą miasta oraz otoczeniem wiejskim (`activeRegion: 'london' | 'mumbai'`).
+- **Zasada klimatyczna (`COLONY_ONLY_BUILDINGS` w `mapConfig.ts`):**
+  - Plantacje **kauczuku (`rubber_plantation`, `rubber_field`)**, **trzciny cukrowej (`sugar_beet_farm`, `sugar_cane_field`)** oraz **bawełny (`cotton_plantation`, `cotton_field`)** mogą być budowane **wyłącznie w otoczeniu wiejskim miast kolonialnych (Mumbaj)**.
+  - W okolicach Londynu (Wielka Brytania) te uprawy nie są dostępne w menu budowy ani w walidacji `isBuildingAllowedOnMap`.
+
+
+## 10. Historyczny Standard Cen Bazowych (Wielka Brytania 1880 — prawdziwa skala `1:1`)
+- Wszystkie bazowe ceny towarów, surowców, zwierząt, podatków i płac w grze MUSZĄ być ustalane w **prawdziwych, historycznych cenach Wielkiej Brytanii z 1880 r. (`1:1`, w funtach szterlingach £)** — bez sztucznego mnożenia `10×`:
+  - **Pszenica:** `£11 / t` *(~44s / kwarter)*, **Żyto:** `£9.50 / t`, **Jęczmień:** `£13 / t`
+  - **Słoma (ściółka):** `£2 / t` (`£0.20 / 100 kg`)
+  - **Obornik naturalny:** `£0.50 / t` (`£0.05 / 100 kg`) — nawożenie `50%` i `100%` jest lekko opłacalne i podnosi marżę Farmy Zbożowej
+  - **Dorosły koń roboczy (Shire):** `£80 / szt.` *(historyczny przedział £40–80+/szt.)*
+  - **Płace dzienne (1880):** robotnik rolny / obsługa `£0.15–0.18 / dzień`, kupiec / hodowca `£0.25–0.26 / dzień`, weterynarz / agronom `£0.48–0.55 / dzień`
+  - **Podatki stałe:** budynek `£1 / tydz.` (`£4 / msc`), pole / pastwisko `£0.50 / tydz.` (`£2 / msc`), podatek od zysku `10%`, nawadnianie `£0.80 / ha / rok`
+  - **Żywienie koni na fermie:** dorosły koń **`1.5 kg/dzień`** ziarna (`horseDailyFeedKg = 1.5`), **źrebaki (`group === 'growth'`) zużywają dokładnie `1/2` paszy dorosłego konia (`0.75 kg/dzień`)**, ściółka **`1.5 kg/dzień`**, produkcja obornika **`28 kg/dzień`** (`~10 t/rok`).
+- Zakaz mieszania skal cenowych między budynkami.

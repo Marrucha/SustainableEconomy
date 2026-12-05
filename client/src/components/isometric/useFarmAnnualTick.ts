@@ -17,7 +17,7 @@ import { getContractMeta } from './modal/industryContracts';
 import { hasRuralDepotDeliveryTransport } from './modal/ruralDepotGoods';
 import { computeFarmYieldSummary } from './modal/farmYieldMath';
 import { loadGameParameters } from './admin/gameParameters';
-import { countAttachedWheatFields } from './pastureTopology';
+import { countAttachedRuralPlantFields } from './pastureTopology';
 
 interface UseFarmAnnualTickParams {
   clockDate: GameDate;
@@ -46,7 +46,14 @@ export function useFarmAnnualTick({
   stateRef.current = buildingsState;
 
   useEffect(() => {
-    const farms = placedRef.current.filter((b) => b.typeId === 'wheat_farm');
+    const FARM_TYPES = new Set([
+      'wheat_farm',
+      'rubber_plantation',
+      'tobacco_plantation',
+      'cotton_plantation',
+      'sugar_beet_farm',
+    ]);
+    const farms = placedRef.current.filter((b) => FARM_TYPES.has(b.typeId));
     if (farms.length === 0) return;
 
     const isNewYearDay = clockDate.month === 1 && clockDate.day === 1 && clockDate.year > 1880;
@@ -90,8 +97,8 @@ export function useFarmAnnualTick({
           continue;
         }
 
-        const extraFields = countAttachedWheatFields(farm, placedRef.current);
-        const yieldSummary = computeFarmYieldSummary(farmCap, extraFields, false, ownedHorsesCount, bState?.ownedHorses);
+        const extraFields = countAttachedRuralPlantFields(farm, placedRef.current);
+        const yieldSummary = computeFarmYieldSummary(farmCap, extraFields, false, ownedHorsesCount, bState?.ownedHorses, farm.typeId);
 
         let scheduledStage = getStageForMonth(clockDate.month);
         if (
@@ -226,14 +233,15 @@ export function useFarmAnnualTick({
           patch.strawStockKg = Math.min(strawCapKg, (farmCap.strawStockKg || 0) + strawYieldKg);
 
           const adminParams = loadGameParameters();
-          const seedCost = farmCap.seedSource === 'market' ? (adminParams.farmSeedCostMarketGbp ?? 22) : 0;
-          const fertCost = yieldSummary.manureUsedKg > 0 ? (yieldSummary.fertilizerBonusPct === 30 ? 14 : 7) : 0;
-          const sprayCost = yieldSummary.hasWeedWorker
-            ? (farmCap.enableWeeding ? 9 : 0) +
-              (farmCap.enableIrrigation ? Math.round((adminParams.farmIrrigationCostPerHaGbp ?? 8) * yieldSummary.totalHectares) : 0)
-            : 0;
-          const crewCost = farmCap.crew.reduce((acc, w) => acc + w.wageDaily, 0);
-          const agroCost = farmCap.agronomist?.hired ? farmCap.agronomist.wageDaily : 0;
+          const seedCost = farmCap.seedSource === 'market' ? (adminParams.farmSeedCostMarketGbp ?? 2.2) : 0;
+          const fertCost = yieldSummary.manureUsedKg > 0 ? (yieldSummary.fertilizerBonusPct === 30 ? 1.4 : 0.7) : 0;
+          const sprayCost =
+            (yieldSummary.hasWeedWorker && farmCap.enableWeeding ? 0.9 : 0) +
+            (farmCap.enableIrrigation
+              ? Number(((adminParams.farmIrrigationCostPerHaGbp ?? 0.8) * yieldSummary.totalHectares).toFixed(2))
+              : 0);
+          const crewCost = farmCap.crew.reduce((acc, w) => acc + w.wageDaily, 0) * 360;
+          const agroCost = (farmCap.agronomist?.hired ? farmCap.agronomist.wageDaily : 0) * 360;
           const siloCostGbp = getGrainSiloDailyCostPence(farmCap.siloLevel) / 100;
           const totalCosts = Number((seedCost + fertCost + sprayCost + crewCost + agroCost + siloCostGbp).toFixed(2));
 
@@ -284,41 +292,52 @@ export function useFarmAnnualTick({
               [activeCrop]: nextAmount,
             };
           }
+        }
 
-          // Farma ze sprzedawcą i transportem (konie lub Miejska Firma Transp.) na koniec roku dostarcza nadwyżki do Skupu
-          const crew = farmCap.crew || [];
-          const sellingIds = getStageAssignedWorkerIds(farmCap.stageAssignments, 'selling');
-          const hasSeller =
-            Boolean(bState.factorySellerHired) ||
-            sellingIds.some((id) =>
-              crew.some((w) => w.id === id && canWorkerHandleStage(w, 'selling'))
-            );
-          if (hasSeller && hasRuralDepotDeliveryTransport(farm, bState)) {
-            const finalGrainMap = patch.grainStockKg || grainMap;
-            const currentActiveKg = finalGrainMap[activeCrop] ?? 0;
-            const seedReserveKg = Math.min(currentActiveKg, yieldSummary.seedRequiredKg);
-            const deliveredGrainKg = Math.max(0, currentActiveKg - seedReserveKg);
-            const currentStrawKg = patch.strawStockKg ?? farmCap.strawStockKg ?? 0;
+        // Farma ze sprzedawcą i transportem (konie lub Miejska Firma Transp.) dostarcza nadwyżki ze spichlerza do Skupu
+        const activeCropForDelivery: CropType = farmCap.cropType || 'pszenica';
+        const crew = farmCap.crew || [];
+        const sellingIds = getStageAssignedWorkerIds(farmCap.stageAssignments, 'selling');
+        const hasSeller =
+          Boolean(bState.factorySellerHired) ||
+          sellingIds.some((id) =>
+            crew.some((w) => w.id === id && canWorkerHandleStage(w, 'selling'))
+          );
+        if (hasSeller && hasRuralDepotDeliveryTransport(farm, bState)) {
+          const finalGrainMap =
+            patch.grainStockKg || farmCap.grainStockKg || { pszenica: 0, zyto: 0, jeczmien: 0 };
+          const currentActiveKg =
+            finalGrainMap[activeCropForDelivery] ??
+            (activeCropForDelivery === 'pszenica' ? (patch.wheatStockKg ?? farmCap.wheatStockKg ?? 0) : 0);
+          const isPerennialNoSeeds =
+            farm.typeId === 'rubber_plantation' || farm.typeId === 'sugar_beet_farm';
+          const seedReserveKg = isPerennialNoSeeds
+            ? 0
+            : Math.min(currentActiveKg, yieldSummary.seedRequiredKg);
+          const deliveredGrainKg = Math.max(0, currentActiveKg - seedReserveKg);
+          const currentStrawKg = patch.strawStockKg ?? farmCap.strawStockKg ?? 0;
 
-            if (deliveredGrainKg > 0 || currentStrawKg > 0) {
+          if (deliveredGrainKg > 0 || currentStrawKg > 0) {
+            if (activeCropForDelivery === 'pszenica') {
               patch.wheatStockKg = seedReserveKg;
-              patch.grainStockKg = {
-                ...finalGrainMap,
-                [activeCrop]: seedReserveKg,
-              };
-              if (currentStrawKg > 0) {
-                patch.strawStockKg = 0;
-              }
-              const prevDepot = bState.ruralDepotStock || {};
-              const prevDepotGrains = prevDepot.grains || {};
-              depotStockPatch = {
-                grains: {
-                  ...prevDepotGrains,
-                  [activeCrop]: (prevDepotGrains[activeCrop] ?? 0) + deliveredGrainKg,
-                },
-                strawKg: (prevDepot.strawKg ?? 0) + currentStrawKg,
-              };
             }
+            patch.grainStockKg = {
+              ...finalGrainMap,
+              [activeCropForDelivery]: seedReserveKg,
+            };
+            if (currentStrawKg > 0) {
+              patch.strawStockKg = 0;
+            }
+            const prevDepot = bState.ruralDepotStock || {};
+            const prevDepotGrains = prevDepot.grains || {};
+            depotStockPatch = {
+              grains: {
+                ...prevDepotGrains,
+                [activeCropForDelivery]:
+                  (prevDepotGrains[activeCropForDelivery] ?? 0) + deliveredGrainKg,
+              },
+              strawKg: (prevDepot.strawKg ?? 0) + currentStrawKg,
+            };
           }
         }
 

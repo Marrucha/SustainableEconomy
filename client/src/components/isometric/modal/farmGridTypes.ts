@@ -116,7 +116,7 @@ export const CROPS_CONFIG: Record<CropType, CropInfo> = {
     name: 'Pszenica Złocista',
     icon: '🌾',
     baseYield: 3000,
-    marketPricePerTon: 110,
+    marketPricePerTon: 11,
     desc: 'Najbardziej poszukiwane ziarno na białą mąkę chlebową w miastach 1880 r. (ok. 3 t/ha przy 300 kg siewu).',
   },
   zyto: {
@@ -124,7 +124,7 @@ export const CROPS_CONFIG: Record<CropType, CropInfo> = {
     name: 'Żyto Ozime',
     icon: '🌿',
     baseYield: 3600,
-    marketPricePerTon: 95,
+    marketPricePerTon: 9.5,
     desc: 'Odporne na chłody i ubogie gleby, doskonałe na chleb razowy.',
   },
   jeczmien: {
@@ -132,7 +132,7 @@ export const CROPS_CONFIG: Record<CropType, CropInfo> = {
     name: 'Jęczmień Browarny',
     icon: '🌾',
     baseYield: 3500,
-    marketPricePerTon: 130,
+    marketPricePerTon: 13,
     desc: 'Cenne ziarno słodowe dla miejskich browarów i gorzelni.',
   },
 };
@@ -314,14 +314,14 @@ export function createDefaultCrew(): FarmCrewMember[] {
       id: 'crew_merchant_1',
       name: 'Thomas Finch',
       profession: 'merchant',
-      wageDaily: 2.5,
+      wageDaily: 0.25,
       avatar: '🎩',
     },
     {
       id: 'crew_farmer_1',
       name: 'Edward Croft',
       profession: 'farmer',
-      wageDaily: 2.2,
+      wageDaily: 0.15,
       avatar: '👨‍🌾',
     },
   ];
@@ -332,7 +332,7 @@ export function createDefaultAgronomist(): FarmAgronomist {
     hired: false,
     name: 'Dr. Alistair Vance',
     title: 'Agronom Królewskiego Towarzystwa Rolniczego',
-    wageDaily: 5.5,
+    wageDaily: 0.55,
     specialization: 'norfolk',
     yieldBonusPercent: 20,
     lossReductionPercent: 50,

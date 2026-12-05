@@ -31,7 +31,10 @@ export type TerrainType =
   | 'quay'
   | 'forest_oak'
   | 'forest_pine'
-  | 'forest_grove';
+  | 'forest_grove'
+  | 'forest_palm'
+  | 'forest_banyan'
+  | 'forest_bamboo';
 
 export interface TileDef {
   x: number;
@@ -253,6 +256,7 @@ export type BuildingCategory =
   | 'Budynki przemysłowe'
   | 'Budynki mieszkalne'
   | 'Budynki usługowe'
+  | 'Infrastruktura transportowa'
   | 'Elementy rozrywkowe';
 
 export interface BuildingCatalogItem {
@@ -271,5 +275,5 @@ export interface BuildingCatalogItem {
   yardAnchorNormX?: number;
   yardAnchorNormY?: number;
   yardBaseWidth?: number;
-  roadSubType?: 'curb' | 'seamless' | 'dirt' | 'railway';
+  roadSubType?: 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross';
 }

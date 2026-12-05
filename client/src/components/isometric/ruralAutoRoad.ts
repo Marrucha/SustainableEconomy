@@ -185,7 +185,7 @@ export function applyDirtRoadTiles(
   result: RuralAutoRoadResult,
   setTerrainTiles: React.Dispatch<React.SetStateAction<Record<string, TerrainType>>>,
   setRoadOrientations: React.Dispatch<React.SetStateAction<Record<string, 0 | 90>>>,
-  setRoadTypes: React.Dispatch<React.SetStateAction<Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'>>>
+  setRoadTypes: React.Dispatch<React.SetStateAction<Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'>>>
 ) {
   if (result.tiles.length === 0) return;
   setTerrainTiles((prev) => {

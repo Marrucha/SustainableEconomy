@@ -53,6 +53,8 @@ export interface LivestockOverlayParams {
  * - Żółty pasek postępu wzrostu (odchów 2 lata bydło / 15 msc jagnię)
  * - Słupki wskaźnikowe podaży dziennej (mleko, obornik) i rocznej (wełna, mięso, skóry)
  */
+const livestockExpandedHoverIds = new Set<string>();
+
 export function renderLivestockProgressOverlay(p: LivestockOverlayParams) {
   const { ctx, bldg, tileW, drawY, livestockState } = p;
 
@@ -139,18 +141,27 @@ export function renderLivestockProgressOverlay(p: LivestockOverlayParams) {
   const pillY = p.labelBottomY !== undefined ? collapsedY : roofTopY - pillH - 12;
 
   const mouse = p.mouseWorldPos;
-  const isHovered = Boolean(
+  const inCollapsed = Boolean(
     mouse &&
-      ((mouse.x >= collapsedX - 8 &&
-        mouse.x <= collapsedX + collapsedW + 8 &&
-        mouse.y >= collapsedY - 8 &&
-        mouse.y <= collapsedY + collapsedH + 8) ||
-        (mouse.x >= pillX - 8 &&
-          mouse.x <= pillX + pillW + 8 &&
-          mouse.y >= pillY - 8 &&
-          mouse.y <= pillY + pillH + 8 &&
-          mouse.y >= collapsedY - 12))
+      mouse.x >= collapsedX &&
+      mouse.x <= collapsedX + collapsedW &&
+      mouse.y >= collapsedY &&
+      mouse.y <= collapsedY + collapsedH
   );
+  const inExpanded = Boolean(
+    mouse &&
+      mouse.x >= pillX &&
+      mouse.x <= pillX + pillW &&
+      mouse.y >= pillY &&
+      mouse.y <= pillY + pillH
+  );
+  const wasHovered = livestockExpandedHoverIds.has(bldg.id);
+  const isHovered = inCollapsed || (wasHovered && inExpanded);
+  if (isHovered) {
+    livestockExpandedHoverIds.add(bldg.id);
+  } else {
+    livestockExpandedHoverIds.delete(bldg.id);
+  }
 
   const speciesIcon = isSheep ? '🐑' : isHorses ? '🐎' : isPoultry ? '🐓' : '🐄';
 

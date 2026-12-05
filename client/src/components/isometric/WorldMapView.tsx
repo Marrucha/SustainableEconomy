@@ -1,10 +1,17 @@
 import React from 'react';
+import type { RegionId } from './mapConfig';
 
 interface WorldMapViewProps {
   onOpenLondon: () => void;
+  onOpenMumbai: () => void;
+  activeRegion?: RegionId;
 }
 
-export const WorldMapView: React.FC<WorldMapViewProps> = ({ onOpenLondon }) => {
+export const WorldMapView: React.FC<WorldMapViewProps> = ({
+  onOpenLondon,
+  onOpenMumbai,
+  activeRegion = 'london',
+}) => {
   return (
     <div className="w-full h-full bg-[#0d1b2a] flex items-center justify-center relative overflow-hidden select-none pt-28 pb-4 px-4">
       <div className="w-full max-w-[96vw] h-full max-h-[82vh] flex flex-col lg:flex-row gap-3 items-stretch justify-center">
@@ -71,16 +78,44 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({ onOpenLondon }) => {
               draggable={false}
             />
 
-            {/* Wielka Brytania */}
-            <div
+            {/* Wielka Brytania / Londyn */}
+            <button
+              type="button"
+              onClick={onOpenLondon}
               style={{ left: '46.8%', top: '20.5%' }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+              className="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+              title="Otwórz Londyn (Wielka Brytania)"
             >
-              <span className="block w-3 h-3 rounded-full bg-red-600 border-2 border-white shadow" />
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-stone-950/90 text-amber-200 text-[10px] font-serif font-bold border border-amber-500/60 whitespace-nowrap">
-                Wlk. Brytania
+              <span
+                className={`block w-3.5 h-3.5 rounded-full border-2 border-white shadow transition-transform group-hover:scale-125 ${
+                  activeRegion === 'london' ? 'bg-amber-400 ring-2 ring-amber-300/70' : 'bg-red-600'
+                }`}
+              />
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded bg-stone-950/90 text-amber-200 text-[10px] font-serif font-bold border border-amber-500/60 whitespace-nowrap group-hover:bg-amber-950">
+                🇬🇧 Wlk. Brytania (Londyn)
               </span>
-            </div>
+            </button>
+
+            {/* Mumbaj — Indie Brytyjskie (Kolonia) */}
+            <button
+              type="button"
+              onClick={onOpenMumbai}
+              style={{ left: '68.6%', top: '42.8%' }}
+              className="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer"
+              title="Otwórz kolonię Mumbaj (Indie Brytyjskie) — kauczuk, trzcina cukrowa, bawełna"
+            >
+              <span
+                className={`block w-3.5 h-3.5 rounded-full border-2 border-white shadow transition-transform group-hover:scale-125 ${
+                  activeRegion === 'mumbai' ? 'bg-emerald-400 ring-2 ring-emerald-300/70' : 'bg-emerald-600'
+                }`}
+              />
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded bg-stone-950/90 text-emerald-200 text-[10px] font-serif font-bold border border-emerald-500/60 whitespace-nowrap group-hover:bg-emerald-950 flex flex-col items-start leading-tight">
+                <span>🇮🇳 Mumbaj (Kolonia)</span>
+                <span className="text-[8px] font-sans font-normal text-emerald-300/80">
+                  Kauczuk · Trzcina · Bawełna
+                </span>
+              </span>
+            </button>
           </div>
         </div>
       </div>

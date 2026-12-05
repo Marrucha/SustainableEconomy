@@ -125,7 +125,9 @@ export function computeFarmYieldSummary(
   const harvestQualityPercent =
     coverageRatio >= 1 ? 100 : Math.round(Math.max(40, 100 * (0.4 + 0.6 * coverageRatio)));
 
-  const seedRequiredKg = Math.round(300 * cultivatedHectares);
+  const isPerennialNoSeeds =
+    buildingTypeId === 'rubber_plantation' || buildingTypeId === 'sugar_beet_farm';
+  const seedRequiredKg = isPerennialNoSeeds ? 0 : Math.round(300 * cultivatedHectares);
   const baseYieldKg = Math.round((selectedCrop?.baseYield ?? 3000) * totalHectares);
 
   const fertIds = getStageAssignedWorkerIds(assignments, 'fertilizing');
@@ -217,8 +219,20 @@ export function computeFarmYieldSummary(
       : siloGrainKg > 0
       ? siloGrainKg
       : (state.seedsStockKg ?? 0);
+  const rubberToolsRequired =
+    buildingTypeId === 'rubber_plantation'
+      ? Math.max(10, Math.round(cultivatedHectares * (params.rubberToolsPerHaYear ?? 10)))
+      : 0;
   const seedCoverageRatio =
-    seedRequiredKg > 0 ? Math.min(1, Math.max(0, seedsAvailableKg / seedRequiredKg)) : 1;
+    buildingTypeId === 'rubber_plantation'
+      ? rubberToolsRequired > 0
+        ? Math.min(1, Math.max(0, (state.toolsStockCount ?? 0) / rubberToolsRequired))
+        : 1
+      : isPerennialNoSeeds
+      ? 1
+      : seedRequiredKg > 0
+      ? Math.min(1, Math.max(0, seedsAvailableKg / seedRequiredKg))
+      : 1;
   const seedCoveragePercent = Math.round(seedCoverageRatio * 100);
 
   const totalYieldKg = Math.round(

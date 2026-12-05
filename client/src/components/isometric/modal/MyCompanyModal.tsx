@@ -17,6 +17,8 @@ const AVATAR_OPTIONS = ['🎩', '🧐', '👩‍💼', '👨‍✈️', '🧔', 
 
 export const PUBLIC_OR_INFRA_IDS = new Set([
   'town_hall',
+  'colonial_factory',
+  'bank',
   'marketplace',
   'rural_depot',
   'transport_company_municipal',
@@ -24,6 +26,7 @@ export const PUBLIC_OR_INFRA_IDS = new Set([
   'trade_school',
   'university',
   'cathedral',
+  'colonial_church',
   'city_theatre',
   'city_hospital',
   'police_station',
@@ -41,12 +44,16 @@ export const PUBLIC_OR_INFRA_IDS = new Set([
   'park_nelson',
   'road_curb',
   'road_seamless',
+  'road_cross',
   'road_dirt',
   'railway_track',
   'tenement_workers',
+  'tenement_mumbai',
+  'tenement_workers_mumbai',
   'tenement_middle',
   'tenement_elite',
   'slums_east_end',
+  'slums_mumbai',
   'city_miniature',
 ]);
 

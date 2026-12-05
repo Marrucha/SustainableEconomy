@@ -402,18 +402,47 @@ export const FarmStageCard: React.FC<FarmStageCardProps> = ({
       })()}
 
       {stage.id === 'storing_selling' && (() => {
-        const defaultPrice = CROPS_CONFIG[cropType]?.marketPricePerTon ?? 110;
+        const storageLabel =
+          buildingTypeId === 'rubber_plantation'
+            ? '📦 Magazyn kauczuku'
+            : buildingTypeId === 'tobacco_plantation'
+            ? '📦 Suszarnia tytoniu'
+            : buildingTypeId === 'cotton_plantation'
+            ? '📦 Magazyn bawełny'
+            : buildingTypeId === 'sugar_beet_farm'
+            ? '📦 Skład trzciny'
+            : '🏛️ Spichlerz';
+        const priceLabel =
+          buildingTypeId === 'rubber_plantation'
+            ? 'Cena kauczuku (£/t):'
+            : buildingTypeId === 'tobacco_plantation'
+            ? 'Cena tytoniu (£/t):'
+            : buildingTypeId === 'cotton_plantation'
+            ? 'Cena bawełny (£/t):'
+            : buildingTypeId === 'sugar_beet_farm'
+            ? 'Cena trzciny (£/t):'
+            : 'Cena zboża (£/t):';
+        const defaultPrice =
+          buildingTypeId === 'rubber_plantation'
+            ? 210
+            : buildingTypeId === 'tobacco_plantation'
+            ? 240
+            : buildingTypeId === 'cotton_plantation'
+            ? 195
+            : buildingTypeId === 'sugar_beet_farm'
+            ? 90
+            : (CROPS_CONFIG[cropType]?.marketPricePerTon ?? 11);
         const currentPrice = grainSalePricePerTon ?? defaultPrice;
         return (
           <div className="my-1.5 space-y-1 text-xs leading-snug">
             <div className="flex items-center justify-between">
               <span className="text-stone-700 text-[11px]">Zbycie:</span>
               <span className="px-2 py-0.5 rounded-md bg-stone-300 border border-stone-400 text-stone-900 font-bold text-[10px] font-mono">
-                🏛️ Spichlerz
+                {storageLabel}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <label className="text-stone-700 text-[11px] font-mono">Cena zboża (£/t):</label>
+              <label className="text-stone-700 text-[11px] font-mono">{priceLabel}</label>
               <input
                 type="number"
                 min={1}

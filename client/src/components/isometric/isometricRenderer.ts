@@ -11,6 +11,11 @@ import {
   getActivePedestrianRenderList,
   type PedestrianRenderItem,
 } from './pedestrians/pedestrianSystem';
+import {
+  drawRoadCartSprite,
+  getActiveRoadCartRenderList,
+  type RoadCartRenderItem,
+} from './pedestrians/roadCartSystem';
 
 export interface RenderParams {
   ctx: CanvasRenderingContext2D;
@@ -21,7 +26,7 @@ export interface RenderParams {
   assets: Record<string, HTMLImageElement>;
   terrainTiles: Record<string, TileDef['type']>;
   roadOrientations: Record<string, 0 | 90>;
-  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'>;
+  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'>;
   placedBuildings: PlacedBuilding[];
   selectedType: BuildingCatalogItem | null;
   buildRotation: 0 | 90;
@@ -112,7 +117,9 @@ export function renderIsometricScene(p: RenderParams) {
         else dir = tile.x === 2 && tile.y !== 2 ? 'x' : 'y';
       }
 
-      if (subType === 'seamless') {
+      if (subType === 'cross') {
+        tileImgKey = 'tile_road_cross';
+      } else if (subType === 'seamless') {
         tileImgKey = dir === 'x' ? 'tile_road_cobble_seamless_x' : 'tile_road_cobble_seamless_y';
       } else if (subType === 'dirt') {
         tileImgKey = dir === 'x' ? 'tile_road_dirt_x' : 'tile_road_dirt_y';
@@ -200,6 +207,15 @@ export function renderIsometricScene(p: RenderParams) {
         depth: number;
       }
     | {
+        kind: 'cart';
+        cart: RoadCartRenderItem;
+        x: number;
+        y: number;
+        sizeX: number;
+        sizeY: number;
+        depth: number;
+      }
+    | {
         kind: 'pier';
         x: number;
         y: number;
@@ -226,7 +242,10 @@ export function renderIsometricScene(p: RenderParams) {
     if (
       tile.type === 'forest_oak' ||
       tile.type === 'forest_pine' ||
-      tile.type === 'forest_grove'
+      tile.type === 'forest_grove' ||
+      tile.type === 'forest_palm' ||
+      tile.type === 'forest_banyan' ||
+      tile.type === 'forest_bamboo'
     ) {
       // Zabezpieczenie: jeśli na tym kafelku stoi jakikolwiek budynek, las nie może się rysować
       const isUnderBuilding = p.placedBuildings.some(
@@ -268,6 +287,24 @@ export function renderIsometricScene(p: RenderParams) {
     });
   });
 
+  const roadCarts = getActiveRoadCartRenderList(
+    p.mapType ?? 'city',
+    p.terrainTiles,
+    p.roadTypes,
+    p.placedBuildings
+  );
+  roadCarts.forEach((cart) => {
+    elevatedItems.push({
+      kind: 'cart',
+      cart,
+      x: cart.x,
+      y: cart.y,
+      sizeX: 0,
+      sizeY: 0,
+      depth: cart.depth,
+    });
+  });
+
   if (p.mapType !== 'rural') {
     elevatedItems.push({
       kind: 'pier',
@@ -281,10 +318,10 @@ export function renderIsometricScene(p: RenderParams) {
 
   // Komparator głębokości dla rzutu izometrycznego 2.5D
   elevatedItems.sort((a, b) => {
-    // Relacja: Drzewo vs Budynek
-    // Jeżeli drzewo znajduje się poniżej/przed prawą lub lewą przednią krawędzią budynku,
+    // Relacja: Drzewo / Pieszy / Pojazd (cart) vs Budynek
+    // Jeżeli obiekt znajduje się poniżej/przed prawą lub lewą przednią krawędzią budynku,
     // to jest PRZED budynkiem i musi być narysowane PO nim (na wierzchu).
-    if ((a.kind === 'forest' || a.kind === 'pedestrian') && b.kind === 'building') {
+    if ((a.kind === 'forest' || a.kind === 'pedestrian' || a.kind === 'cart') && b.kind === 'building') {
       const inFrontOfRightEdge = a.x >= b.x + b.sizeX && a.y >= b.y;
       const inFrontOfLeftEdge = a.y >= b.y + b.sizeY && a.x >= b.x;
       if (inFrontOfRightEdge || inFrontOfLeftEdge) return 1;
@@ -292,7 +329,7 @@ export function renderIsometricScene(p: RenderParams) {
       return a.depth - b.depth;
     }
 
-    if (a.kind === 'building' && (b.kind === 'forest' || b.kind === 'pedestrian')) {
+    if (a.kind === 'building' && (b.kind === 'forest' || b.kind === 'pedestrian' || b.kind === 'cart')) {
       const inFrontOfRightEdge = b.x >= a.x + a.sizeX && b.y >= a.y;
       const inFrontOfLeftEdge = b.y >= a.y + a.sizeY && b.x >= a.x;
       if (inFrontOfRightEdge || inFrontOfLeftEdge) return -1;
@@ -425,6 +462,8 @@ export function renderIsometricScene(p: RenderParams) {
       }
     } else if (item.kind === 'pedestrian') {
       drawPedestrianSprite(ctx, item.ped, assets, tileW, tileH);
+    } else if (item.kind === 'cart') {
+      drawRoadCartSprite(ctx, item.cart, assets, tileW, tileH);
     } else {
       // Rysowanie drzew leśnych
       const tile = item.tile;
@@ -443,6 +482,18 @@ export function renderIsometricScene(p: RenderParams) {
           baseWidth = 702;
           anchorX = 386;
           anchorY = 987;
+        } else if (tile.type === 'forest_palm') {
+          baseWidth = 621;
+          anchorX = 314;
+          anchorY = 837;
+        } else if (tile.type === 'forest_banyan') {
+          baseWidth = 705;
+          anchorX = 424;
+          anchorY = 895;
+        } else if (tile.type === 'forest_bamboo') {
+          baseWidth = 794;
+          anchorX = 398;
+          anchorY = 917;
         }
 
         const scale = tileW / baseWidth;

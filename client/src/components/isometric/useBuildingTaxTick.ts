@@ -6,8 +6,8 @@ import { PUBLIC_OR_INFRA_IDS } from './modal/MyCompanyModal';
 import { computeBuildingFinanceNumbers } from './modal/financeSummaryMath';
 import { loadGameParameters } from './admin/gameParameters';
 
-export const WEEKLY_BUILDING_TAX_GBP = 10;
-export const WEEKLY_FIELD_TAX_GBP = 5;
+export const WEEKLY_BUILDING_TAX_GBP = 1;
+export const WEEKLY_FIELD_TAX_GBP = 0.5;
 export const MONTHLY_BUILDING_TAX_GBP = WEEKLY_BUILDING_TAX_GBP * 4; // 40 £ / msc
 export const MONTHLY_FIELD_TAX_GBP = WEEKLY_FIELD_TAX_GBP * 4;       // 20 £ / msc
 export const PROFIT_TAX_RATE = 0.1;                                  // 10% od zysków

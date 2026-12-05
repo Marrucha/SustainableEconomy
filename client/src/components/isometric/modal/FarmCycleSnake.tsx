@@ -512,7 +512,15 @@ export const FarmCycleSnake: React.FC<FarmCycleSnakeProps> = ({
                 {(totalYieldKg / 1000).toFixed(2)} t ({totalYieldKg} kg)
               </strong>
               <span className="text-[10px] px-2 py-0.5 rounded font-mono font-bold border bg-amber-500/20 text-amber-200 border-amber-400/50">
-                → 🏛️ Spichlerz
+                {buildingTypeId === 'rubber_plantation'
+                  ? '→ 📦 Magazyn kauczuku'
+                  : buildingTypeId === 'tobacco_plantation'
+                  ? '→ 📦 Suszarnia tytoniu'
+                  : buildingTypeId === 'cotton_plantation'
+                  ? '→ 📦 Magazyn bawełny'
+                  : buildingTypeId === 'sugar_beet_farm'
+                  ? '→ 📦 Skład trzciny'
+                  : '→ 🏛️ Spichlerz'}
               </span>
             </div>
           </div>

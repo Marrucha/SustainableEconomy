@@ -32,7 +32,7 @@ export function processMonthlyLivestockSupply(
       if (delivered > 0) {
         if (kind === 'feed') nextFeed += delivered;
         else nextStraw += delivered;
-        const basePer100 = kind === 'feed' ? 11 : 6.6;
+        const basePer100 = kind === 'feed' ? 1.1 : 0.22;
         totalCost += Number(
           ((delivered / 100) * basePer100 * (1 - meta.discountPercent / 100)).toFixed(2)
         );
@@ -102,7 +102,7 @@ export function processMonthlyLivestockSupply(
     if (delivered > 0) {
       if (kind === 'feed') nextFeed += delivered;
       else nextStraw += delivered;
-      const basePer100 = kind === 'feed' ? 10 : 6;
+      const basePer100 = kind === 'feed' ? 1.0 : 0.2;
       const orderCost = Number(
         ((delivered / 100) * basePer100 * (1 - meta.discountPercent / 100)).toFixed(2)
       );
@@ -129,7 +129,7 @@ export function processMonthlyLivestockSupply(
     if (livestockState.interventionBuyEnabled && shortfallFarm > 0) {
       if (kind === 'feed') nextFeed += shortfallFarm;
       else nextStraw += shortfallFarm;
-      const shipPer100 = kind === 'feed' ? 11 : 6.6;
+      const shipPer100 = kind === 'feed' ? 1.1 : 0.22;
       const intCost = Number(((shortfallFarm / 100) * shipPer100 * 1.1).toFixed(2));
       totalCost += intCost;
       pendingShipLogs.push({
@@ -170,14 +170,19 @@ export function processMonthlyLivestockSupply(
   nextStraw = Math.min(strawHeapCap, nextStraw);
 
   if (livestockState.interventionBuyEnabled && livestockState.activeSpecies === 'horses') {
-    const aliveHorses = (livestockState.herd.horses || []).filter((h) => !h.isDeceased).length;
+    const aliveList = (livestockState.herd.horses || []).filter((h) => !h.isDeceased);
+    const aliveHorses = aliveList.length;
     if (aliveHorses > 0) {
-      const monthlyFeedNeed = Math.round(aliveHorses * (params.horseDailyFeedKg || 10) * 30);
+      const adultHorses = aliveList.filter((h) => h.group !== 'growth').length;
+      const foalHorses = aliveList.filter((h) => h.group === 'growth').length;
+      const monthlyFeedNeed = Math.round(
+        (adultHorses + 0.5 * foalHorses) * (params.horseDailyFeedKg || 1.5) * 30
+      );
       if (nextFeed < monthlyFeedNeed) {
         const extraFeed = Math.min(feedHeapCap - nextFeed, monthlyFeedNeed - nextFeed);
         if (extraFeed > 0) {
           nextFeed += extraFeed;
-          const extraCost = Number(((extraFeed / 100) * 11 * 1.1).toFixed(2));
+          const extraCost = Number(((extraFeed / 100) * 1.1 * 1.1).toFixed(2));
           totalCost += extraCost;
           pendingShipLogs.push({
             id: `ship_int_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -193,12 +198,12 @@ export function processMonthlyLivestockSupply(
         }
       }
 
-      const monthlyStrawNeed = Math.round(aliveHorses * 15 * 30);
+      const monthlyStrawNeed = Math.round(aliveHorses * 1.5 * 30);
       if (nextStraw < monthlyStrawNeed) {
         const extraStraw = Math.min(strawHeapCap - nextStraw, monthlyStrawNeed - nextStraw);
         if (extraStraw > 0) {
           nextStraw += extraStraw;
-          const extraCost = Number(((extraStraw / 100) * 6.6 * 1.1).toFixed(2));
+          const extraCost = Number(((extraStraw / 100) * 0.22 * 1.1).toFixed(2));
           totalCost += extraCost;
           pendingShipLogs.push({
             id: `ship_int_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,

@@ -119,10 +119,10 @@ export const BuildingModal: React.FC<BuildingModalProps> = ({
   const isRuralDepot = building.typeId === 'rural_depot';
   const isUniversity = building.typeId === 'university';
   const isTradeSchool = building.typeId === 'trade_school';
-  const isCathedral = building.typeId === 'cathedral';
+  const isCathedral = building.typeId === 'cathedral' || building.typeId === 'colonial_church';
   const isRectoryMonastery = building.typeId === 'rectory_monastery';
-  const isResidential = building.typeId.startsWith('tenement') || building.typeId === 'slums_east_end' || isRectoryMonastery;
-  const isTownHall = building.typeId === 'town_hall';
+  const isResidential = building.typeId.startsWith('tenement') || building.typeId === 'slums_east_end' || building.typeId === 'slums_mumbai' || isRectoryMonastery;
+  const isTownHall = building.typeId === 'town_hall' || building.typeId === 'colonial_factory';
   const isMarketplace = building.typeId === 'marketplace';
   const isTradeShip = building.typeId === 'trade_ship';
   const isPark = building.typeId === 'oak' || building.typeId === 'park_fountain' || building.typeId === 'park_gazebo' || building.typeId === 'park_lawn' || building.typeId === 'park_nelson';

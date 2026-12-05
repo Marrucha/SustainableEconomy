@@ -57,6 +57,7 @@ export interface FarmOverlayParams {
   ownedHorsesCount?: number;
   clockDate?: GameDate;
   mouseWorldPos?: { x: number; y: number } | null;
+  cropThumb?: HTMLImageElement;
 }
 
 /**
@@ -64,6 +65,8 @@ export interface FarmOverlayParams {
  * W stanie zwiniętym: pokazuje wyłącznie pasek cyklu zbożowego + znacznik [ 📊 ].
  * Po najechaniu (hover): rozwija słupki rocznej produkcji wybranego zboża, słomy (ściółki) i nawozu.
  */
+const farmExpandedHoverIds = new Set<string>();
+
 export function renderFarmProgressOverlay(p: FarmOverlayParams) {
   const { ctx, bldg, tileW, drawY, farmState, clockDate } = p;
 
@@ -94,27 +97,38 @@ export function renderFarmProgressOverlay(p: FarmOverlayParams) {
   const scale = currentPlotWidth / (p.catItem.baseWidth || 1075);
   const roofTopY = drawY + 243 * scale;
 
+  const hasThumb = Boolean(p.cropThumb && p.cropThumb.complete && p.cropThumb.naturalWidth > 0);
   const collapsedW = 86;
   const collapsedH = 26;
-  const expandedW = 296;
-  const expandedH = 74;
+  const expandedW = hasThumb ? 404 : 296;
+  const expandedH = hasThumb ? 88 : 74;
 
-  // Wykrywanie hover myszy
+  // Wykrywanie hover myszy: otwiera się WYŁĄCZNIE po dotknięciu małej miniaturki; utrzymuje otwarcie nad rozwiniętym dymkiem
   const mouse = p.mouseWorldPos;
   const collapsedX = centerX - collapsedW / 2;
   const collapsedY = p.labelBottomY !== undefined ? p.labelBottomY + 4 : roofTopY - collapsedH - 10;
   const testY = p.labelBottomY !== undefined ? collapsedY : roofTopY - expandedH - 12;
-  const isHovered = Boolean(
+  const inCollapsed = Boolean(
     mouse &&
-      ((mouse.x >= collapsedX - 8 &&
-        mouse.x <= collapsedX + collapsedW + 8 &&
-        mouse.y >= collapsedY - 8 &&
-        mouse.y <= collapsedY + collapsedH + 8) ||
-        (mouse.x >= centerX - expandedW / 2 - 8 &&
-          mouse.x <= centerX + expandedW / 2 + 8 &&
-          mouse.y >= testY - 8 &&
-          mouse.y <= testY + expandedH + 8))
+      mouse.x >= collapsedX &&
+      mouse.x <= collapsedX + collapsedW &&
+      mouse.y >= collapsedY &&
+      mouse.y <= collapsedY + collapsedH
   );
+  const inExpanded = Boolean(
+    mouse &&
+      mouse.x >= centerX - expandedW / 2 &&
+      mouse.x <= centerX + expandedW / 2 &&
+      mouse.y >= testY &&
+      mouse.y <= testY + expandedH
+  );
+  const wasHovered = farmExpandedHoverIds.has(bldg.id);
+  const isHovered = inCollapsed || (wasHovered && inExpanded);
+  if (isHovered) {
+    farmExpandedHoverIds.add(bldg.id);
+  } else {
+    farmExpandedHoverIds.delete(bldg.id);
+  }
 
   // Wykorzystanie zasobów (energia/konie, praca/załoga, nasiona/obornik)
   const hasEnergy = ownedHorses >= 1;
@@ -231,9 +245,30 @@ export function renderFarmProgressOverlay(p: FarmOverlayParams) {
   }
 
   // ==========================================================================
-  // LEWA SEKCJA: PASEK CYKLU ZBOŻOWEGO
+  // LEWA SEKCJA: MINIATURKA UPRAWY (PO NAJECHANIU) + PASEK CYKLU ZBOŻOWEGO
   // ==========================================================================
-  const leftX = pillX + 12;
+  let leftX = pillX + 12;
+  if (isHovered && hasThumb && p.cropThumb) {
+    const thumbW = 100;
+    const thumbH = 60;
+    const thumbX = pillX + 10;
+    const thumbY = pillY + (pillH - thumbH) / 2;
+
+    ctx.save();
+    drawRoundRect(ctx, thumbX, thumbY, thumbW, thumbH, 6);
+    ctx.clip();
+    ctx.drawImage(p.cropThumb, thumbX, thumbY, thumbW, thumbH);
+    ctx.restore();
+
+    ctx.save();
+    drawRoundRect(ctx, thumbX, thumbY, thumbW, thumbH, 6);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.restore();
+
+    leftX = thumbX + thumbW + 10;
+  }
   const barsW = 188;
 
   // A. Nagłówek etapu

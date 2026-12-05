@@ -110,3 +110,17 @@ Każdy budynek roślinny (`wheat_farm`, `rubber_plantation`, `tobacco_plantation
    - Ukryte panele `Ziarno siewne` dla upraw wieloletnich (`rubber_plantation`, `sugar_beet_farm`) oraz `Obornik Naturalny` dla `rubber_plantation`; w zamian dla kauczuku panel **rocznego kontraktu i zakupu narzędzi** ze Statku Handlowego (`narzedzia` w `TradeShipSection.tsx`) lub Stolarni (narzędzia zużywają się po roku w `useFarmAnnualTick.ts`).
 6. **Zakładka 5 — `Finanse – Zestawienie` (`FarmLivestockFinanceTab.tsx`):**
    - Wszystkie plantacje muszą być traktowane jako `isFarm` (uprawy roślinne), nigdy jako `livestock_farm` (brak sekcji `Produkcja (Bydło)` i `Wiek zwierząt w zagrodzie`).
+
+---
+
+## 8. Obrazek 2D Uprawy w Rozwiniętym Dymku nad Farmą
+
+- Każda farma roślinna w rozwiniętym dymku nad miniaturą modala wyświetla dedykowany obrazek 2D danej uprawy (np. `wheat_field_thumb.png`).
+- **Standard wymiarów (identyczny z farmą hodowlaną w `livestockOverlayRenderer.ts`):**
+  - Plik źródłowy 2D: **`800×600` px** (`4:3`).
+  - Miniatura w rozwiniętym dymku na mapie: **`100×60` px** (wysokość rozwiniętego dymku: **`88 px`**).
+
+
+## 6. Ograniczenie klimatyczne — Uprawy kolonialne (Mumbaj)
+- **Kauczuk (`rubber_plantation`, `rubber_field`), trzcina cukrowa (`sugar_beet_farm`, `sugar_cane_field`) oraz bawełna (`cotton_plantation`, `cotton_field`)** są zdefiniowane w `COLONY_ONLY_BUILDINGS` (`mapConfig.ts`).
+- Budynki te i ich pola satelickie można stawiać **wyłącznie w otoczeniu wiejskim kolonii (Mumbaj)**; w regionie **Londyn** są zablokowane w `isBuildingAllowedOnMap` oraz ukryte w `BuildToolbar`.

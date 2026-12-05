@@ -266,7 +266,7 @@ export function collectRuralDepotOffers(
             unit: 'kg',
             qualityPct: farm?.strawQualityPercent ?? 80,
             brandLevel: farm?.strawBrandLevel ?? 0,
-            ...makeDepotPriceLabels(farm?.strawPricePerTon ?? 60, '/ t'),
+            ...makeDepotPriceLabels(farm?.strawPricePerTon ?? 2, '/ t'),
             deliveryReady: true,
           });
         }
@@ -467,7 +467,7 @@ export function collectRuralDepotOffers(
             name: 'Obornik naturalny',
             val: Math.max(0, Math.round(storage?.manureKg ?? 0) - committed.manure),
             unit: 'kg',
-            basePrice: ls?.manurePricePer100Kg ?? 12,
+            basePrice: ls?.manurePricePer100Kg ?? 0.05,
             unitSuffix: '/ 100 kg',
           },
           {
@@ -521,7 +521,7 @@ export function collectRuralDepotOffers(
             name: 'Konie robocze (na sprzedaż)',
             val: horsesSale,
             unit: 'szt.',
-            basePrice: ls?.horseSalePrice ?? 85,
+            basePrice: ls?.horseSalePrice ?? 80,
             unitSuffix: '/ szt.',
           },
           {

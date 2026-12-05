@@ -266,14 +266,14 @@ export function expandCityTerrainSide(
   placedBuildings: PlacedBuilding[],
   side: CityExpandSide,
   roadOrientations: Record<string, 0 | 90> = {},
-  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'> = {}
+  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'> = {}
 ): {
   gridSizeX: number;
   gridSizeY: number;
   terrainTiles: Record<string, TileDef['type']>;
   placedBuildings: PlacedBuilding[];
   roadOrientations: Record<string, 0 | 90>;
-  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'>;
+  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'>;
   spawnHint: { x: number; y: number };
 } {
   if (side === 'right') {
@@ -319,7 +319,7 @@ export function expandCityTerrainSide(
     const newGridSizeY = gridSizeY + rowsToAdd;
     const nextTerrain: Record<string, TileDef['type']> = {};
     const nextOrientations: Record<string, 0 | 90> = {};
-    const nextRoadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'> = {};
+    const nextRoadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'> = {};
 
     // Przesunięcie istniejącego terenu i dróg o rowsToAdd w dół
     for (const [key, val] of Object.entries(terrainTiles)) {
@@ -414,14 +414,14 @@ export function ensureCitySpaceFor3x3(
   placedBuildings: PlacedBuilding[],
   nextExpandSide: CityExpandSide = 'bottom',
   roadOrientations: Record<string, 0 | 90> = {},
-  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'> = {}
+  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'> = {}
 ): {
   gridSizeX: number;
   gridSizeY: number;
   terrainTiles: Record<string, TileDef['type']>;
   placedBuildings: PlacedBuilding[];
   roadOrientations: Record<string, 0 | 90>;
-  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'>;
+  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'>;
   nextExpandSide: CityExpandSide;
 } {
   if (hasFree3x3BuildSpace(gridSizeX, gridSizeY, terrainTiles, placedBuildings)) {

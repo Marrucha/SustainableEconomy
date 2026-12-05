@@ -17,14 +17,17 @@ export interface PedestrianRenderItem {
 const CELL_SIZE = 256;
 const FOOT_ANCHOR_Y = 240;
 /**
- * Referencyjna skala postaci w mieście (zgodna z pracownikami przy Dużej Fabryce: ~17 px przy tileW = 128).
+ * Referencyjna skala postaci w mieście (~22.5 px przy tileW = 128, spójna z postaciami na budynkach).
  */
-export const PEDESTRIAN_DRAW_SCALE = 0.165;
+export const PEDESTRIAN_DRAW_SCALE = 0.22;
 
 // Priorytetowe budynki reprezentacyjne, do których wchodzą pary elity
 const PRESTIGE_PRIORITY = [
   'town_hall',
+  'colonial_factory',
+  'bank',
   'cathedral',
+  'colonial_church',
   'city_theatre',
   'university',
   'tenement_elite',
@@ -36,7 +39,7 @@ let cachedStaticItems: PedestrianRenderItem[] = [];
 
 function buildWalkableRoadSet(
   terrainTiles: Record<string, TileDef['type']>,
-  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'>
+  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'>
 ): Map<string, { x: number; y: number }> {
   const map = new Map<string, { x: number; y: number }>();
   for (const [key, tType] of Object.entries(terrainTiles)) {
@@ -85,7 +88,7 @@ function findEntranceSpot(
 export function getActivePedestrianRenderList(
   mapType: MapType,
   terrainTiles: Record<string, TileDef['type']>,
-  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'>,
+  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'>,
   placedBuildings: PlacedBuilding[]
 ): PedestrianRenderItem[] {
   if (mapType !== 'city') return [];

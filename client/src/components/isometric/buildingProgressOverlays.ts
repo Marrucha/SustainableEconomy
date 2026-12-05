@@ -51,6 +51,7 @@ export function renderBuildingProgressOverlays(p: ProgressOverlaysParams) {
         ownedHorsesCount: buildingsState?.[bldg.id]?.ownedHorses?.length ?? 0,
         clockDate,
         mouseWorldPos,
+        cropThumb: p.assets?.wheat_field_thumb,
       });
     }
 
@@ -199,7 +200,17 @@ export function renderBuildingProgressOverlays(p: ProgressOverlaysParams) {
       bldg.typeId !== 'oak'
     ) {
       const catItem = CATALOG.find((c) => c.typeId === bldg.typeId);
-      const label = buildingsState?.[bldg.id]?.enterpriseName || bldg.name || catItem?.name;
+      const PLANTATION_PREFIX: Record<string, string> = {
+        rubber_plantation: 'Plantacja kauczuku',
+        tobacco_plantation: 'Plantacja tytoniu',
+        cotton_plantation: 'Plantacja bawełny',
+        sugar_beet_farm: 'Plantacja trzciny cukrowej',
+      };
+      const rawLabel = buildingsState?.[bldg.id]?.enterpriseName || bldg.name || catItem?.name;
+      const label =
+        rawLabel && PLANTATION_PREFIX[bldg.typeId] && rawLabel.startsWith('Farma zbożowa')
+          ? rawLabel.replace(/^Farma zbożowa/, PLANTATION_PREFIX[bldg.typeId])
+          : rawLabel;
       if (label) {
         const currentPlotWidth = (bldg.sizeX + bldg.sizeY) * (tileW / 2);
         const baseW = catItem?.baseWidth || 1000;
@@ -257,9 +268,10 @@ export function renderBuildingProgressOverlays(p: ProgressOverlaysParams) {
         ctx.textBaseline = 'middle';
         ctx.fillText(label, centerX, labelY + 0.5);
 
-        // Logo firmy nad nazwą budynku (brak dla budynków publicznych i infrastruktury)
+        // Logo firmy nad nazwą budynku (brak dla budynków publicznych, infrastruktury i startowych obiektów kolonialnych)
         const isPublicBuilding =
           PUBLIC_OR_INFRA_IDS.has(bldg.typeId) ||
+          bldg.id.startsWith('mumbai_') ||
           bldg.typeId.endsWith('_field') ||
           bldg.typeId.startsWith('pasture_');
         if (!isPublicBuilding) {

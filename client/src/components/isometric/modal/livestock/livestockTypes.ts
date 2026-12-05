@@ -28,31 +28,31 @@ export const LIVESTOCK_PROFESSIONS_CONFIG: Record<
     label: 'Lekarz Weterynarii (Klasa M)',
     icon: '🩺',
     desc: 'Wykształcony chirurg zwierzęcy. Szansa porażki przy inseminacji i porodzie to zaledwie 1-10%.',
-    defaultWage: 4.8,
+    defaultWage: 0.48,
   },
   breeder: {
     label: 'Doświadczony Hodowca Bydła',
     icon: '🤠',
     desc: 'Opiekun stada: nadzoruje ciążę oraz odchów młodych w zagrodzie (inseminacja i poród z ryzykiem 10-30%).',
-    defaultWage: 2.6,
+    defaultWage: 0.26,
   },
   handler: {
     label: 'Obsługa Fermy i Dojarz',
     icon: '🥛',
     desc: 'Codzienna praca fizyczna: dojenie krów w laktacji oraz produkcja i składowanie obornika.',
-    defaultWage: 1.8,
+    defaultWage: 0.18,
   },
   trader: {
     label: 'Kupiec / Handlarz Bydła',
     icon: '💰',
     desc: 'Zajmuje się handlem żywymi zwierzętami oraz ekspedycją mleka, wełny i obornika na targ miejski.',
-    defaultWage: 2.5,
+    defaultWage: 0.25,
   },
   agronomist: {
     label: 'Agronom Zwierzęcy (Klasa M)',
     icon: '🎩',
     desc: 'Naukowe bilansowanie pasz, higiena obory i zarządzanie kwaterami pastwiskowymi (+25% do wydajności).',
-    defaultWage: 5.2,
+    defaultWage: 0.52,
   },
 };
 
@@ -145,7 +145,7 @@ export const LIVESTOCK_PRODUCTS: Record<keyof LivestockStorageBinsData, Livestoc
     name: 'Nawóz organiczny (Obornik)',
     icon: '💩',
     unit: 'kg',
-    pricePerBatch: 12,
+    pricePerBatch: 0.05,
     batchSize: 100,
     desc: 'Cenny obornik bydlęcy kupowany przez farmy zbożowe jako nawóz polowy (generowany wyłącznie przez stado mleczne).',
   },
@@ -459,7 +459,7 @@ export function computeDailyManureKg(
 ): number {
   if (animalCount <= 0) return 0;
   if (species === 'cattle') return Math.round(animalCount * 24);
-  if (species === 'horses') return Math.round(animalCount * 22);
+  if (species === 'horses') return Math.round(animalCount * 28);
   if (species === 'sheep') return Math.round(animalCount * 3.5);
   return Math.round(animalCount * 0.15);
 }

@@ -1,6 +1,20 @@
 import type { BuildingCatalogItem } from './types';
 
 export type MapType = 'city' | 'rural' | 'world';
+export type RegionId = 'london' | 'mumbai';
+
+/**
+ * Uprawy tropikalne / kolonialne dozwolone wyłącznie w otoczeniu miast kolonialnych (np. Mumbaj),
+ * niedostępne w okolicach Londynu.
+ */
+export const COLONY_ONLY_BUILDINGS = new Set<string>([
+  'rubber_plantation',
+  'rubber_field',
+  'sugar_beet_farm',
+  'sugar_cane_field',
+  'cotton_plantation',
+  'cotton_field',
+]);
 
 export interface MapGeometry {
   tileWidth: number;
@@ -91,7 +105,10 @@ export const CITY_ALLOWED_BUILDINGS = new Set([
   'rolling_mill',
   'newspaper_publisher',
   'tenement_workers',
+  'tenement_mumbai',
+  'tenement_workers_mumbai',
   'slums_east_end',
+  'slums_mumbai',
   'tenement_middle',
   'tenement_elite',
   'meat_shop',
@@ -104,11 +121,14 @@ export const CITY_ALLOWED_BUILDINGS = new Set([
   'transport_company',
   'transport_company_municipal',
   'town_hall',
+  'colonial_factory',
+  'bank',
   'police_station',
   'fire_station',
   'courthouse',
   'city_theatre',
   'cathedral',
+  'colonial_church',
   'rectory_monastery',
   'pumping_station',
   'city_hospital',
@@ -122,6 +142,7 @@ export const CITY_ALLOWED_BUILDINGS = new Set([
   'park_nelson',
   'road_curb',
   'road_seamless',
+  'road_cross',
   'railway_track',
 ]);
 
@@ -160,9 +181,15 @@ export function getBuildingGridDimensions(
   };
 }
 
-export function isBuildingAllowedOnMap(typeId: string, mapType: MapType): boolean {
+export function isBuildingAllowedOnMap(
+  typeId: string,
+  mapType: MapType,
+  region: RegionId = 'london'
+): boolean {
   if (mapType === 'rural') {
-    return RURAL_ALLOWED_BUILDINGS.has(typeId);
+    if (!RURAL_ALLOWED_BUILDINGS.has(typeId)) return false;
+    if (region === 'london' && COLONY_ONLY_BUILDINGS.has(typeId)) return false;
+    return true;
   }
   return CITY_ALLOWED_BUILDINGS.has(typeId);
 }

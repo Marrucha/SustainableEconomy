@@ -67,7 +67,7 @@ export function useLivestockWorldTick({
     const params = loadGameParameters();
     const perAnimalCap = params.manurePenCapacityKg || 1000;
     const manureHeapCap = params.manureBinBaseCapacityKg || 100000;
-    const baseFeedPerHorse = params.horseDailyFeedKg || 10;
+    const baseFeedPerHorse = params.horseDailyFeedKg || 1.5;
     const ripMonths = Math.max(1, params.deceasedRemovalMonths || 3);
     const dailyVitLoss = params.horseDailyVitalityLossNoFeedPercent ?? 1;
     let totalGoldSpent = 0;
@@ -126,19 +126,31 @@ export function useLivestockWorldTick({
         const cap = Math.max(perAnimalCap, animalCount * perAnimalCap);
         const cur = livestockState.penManureKg ?? 0;
 
-        const recoveringHorsesCount =
+        const aliveHorsesList =
           sp === 'horses' && h.horses && h.horses.length > 0
-            ? h.horses.filter((x) => !x.isDeceased && (x.vitalityPercent ?? 100) < 100).length
+            ? h.horses.filter((x) => !x.isDeceased)
+            : [];
+        const recoveringHorsesCount =
+          sp === 'horses'
+            ? aliveHorsesList.filter((x) => (x.vitalityPercent ?? 100) < 100).length
+            : 0;
+        // Źrebaki (group === 'growth') zużywają dokładnie 1/2 paszy dorosłego konia
+        const effectiveHorseFeedUnits =
+          sp === 'horses'
+            ? aliveHorsesList.length > 0
+              ? aliveHorsesList.filter((x) => x.group !== 'growth').length +
+                0.5 * aliveHorsesList.filter((x) => x.group === 'growth').length
+              : (h.adultDraftHorses ?? 0) + (h.horsesForSale ?? 0) + 0.5 * (h.growingFoalsCount ?? 0)
             : 0;
         const dailyFeedNeedKg =
           sp === 'horses'
-            ? (animalCount + recoveringHorsesCount) * baseFeedPerHorse
+            ? Number(((effectiveHorseFeedUnits + recoveringHorsesCount) * baseFeedPerHorse).toFixed(2))
             : sp === 'cattle'
             ? animalCount * 8
             : sp === 'poultry'
             ? Number((animalCount * 0.12).toFixed(2))
             : animalCount * 2;
-        const dailyStrawNeedKg = sp === 'horses' ? animalCount * 15 : 0;
+        const dailyStrawNeedKg = sp === 'horses' ? Number((animalCount * 1.5).toFixed(2)) : 0;
 
         const curSupplies = livestockState.supplies || { strawBeddingKg: 0, feedGrainKg: 0 };
         const availFeedKg = curSupplies.feedGrainKg || 0;
@@ -166,7 +178,7 @@ export function useLivestockWorldTick({
             const monthlyFeedKg = Math.min(feedHeapCap - nextFeedGrainKg, Math.round(dailyFeedNeedKg * 30));
             if (monthlyFeedKg > 0) {
               nextFeedGrainKg += monthlyFeedKg;
-              const cost = Number(((monthlyFeedKg / 100) * 11 * 1.1).toFixed(2));
+              const cost = Number(((monthlyFeedKg / 100) * 1.1 * 1.1).toFixed(2));
               totalGoldSpent += cost;
               emergencyLogs.push({
                 id: `ship_int_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -187,7 +199,7 @@ export function useLivestockWorldTick({
             const monthlyStrawKg = Math.min(strawHeapCap - nextStrawBeddingKg, Math.round(dailyStrawNeedKg * 30));
             if (monthlyStrawKg > 0) {
               nextStrawBeddingKg += monthlyStrawKg;
-              const cost = Number(((monthlyStrawKg / 100) * 6.6 * 1.1).toFixed(2));
+              const cost = Number(((monthlyStrawKg / 100) * 0.22 * 1.1).toFixed(2));
               totalGoldSpent += cost;
               emergencyLogs.push({
                 id: `ship_int_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,

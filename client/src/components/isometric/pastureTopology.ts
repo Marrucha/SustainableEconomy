@@ -407,7 +407,7 @@ export function canDemolishBuildingWithPastureRules(
   placedBuildings: PlacedBuilding[]
 ): DemolishValidationResult {
   // Miasto i Ratusz to obiekty stałe, nienaruszalne
-  if (building.typeId === 'city_miniature' || building.typeId === 'town_hall') {
+  if (building.typeId === 'city_miniature' || building.typeId === 'town_hall' || building.typeId === 'colonial_factory') {
     return {
       allowed: false,
       reason: 'Ośrodek metropolitalny jest stałym elementem obszaru geograficznego i nie może zostać wyburzony.',

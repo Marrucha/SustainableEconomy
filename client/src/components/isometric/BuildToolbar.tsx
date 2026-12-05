@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { isBuildingAllowedOnMap, type MapType } from './mapConfig';
+import { isBuildingAllowedOnMap, type MapType, type RegionId } from './mapConfig';
 import type { BuildingCatalogItem, BuildingCategory } from './types';
 
 interface BuildToolbarProps {
@@ -8,6 +8,7 @@ interface BuildToolbarProps {
   selectedType: BuildingCatalogItem | null;
   gold: number;
   currentMap: MapType;
+  activeRegion?: RegionId;
   isBuildMode: boolean;
   isDemolishMode: boolean;
   onToggleBuildMode: () => void;
@@ -16,8 +17,19 @@ interface BuildToolbarProps {
   onSelectType: (item: BuildingCatalogItem | null) => void;
 }
 
+const TRANSPORT_INFRA_IDS = new Set([
+  'road_curb',
+  'road_seamless',
+  'road_cross',
+  'road_dirt',
+  'railway_track',
+  'railway_station',
+]);
+
 const PUBLIC_TYPE_IDS = new Set([
   'town_hall',
+  'colonial_factory',
+  'bank',
   'transport_company_municipal',
   'trade_school',
   'university',
@@ -26,22 +38,27 @@ const PUBLIC_TYPE_IDS = new Set([
   'park_gazebo',
   'park_lawn',
   'park_nelson',
-  'road_curb',
-  'road_seamless',
-  'road_dirt',
-  'railway_track',
   'police_station',
   'fire_station',
   'courthouse',
   'city_theatre',
   'cathedral',
+  'colonial_church',
   'rectory_monastery',
   'pumping_station',
   'city_hospital',
   'public_baths',
   'public_library',
-  'railway_station',
+]);
+
+const RESIDENTIAL_TYPE_IDS = new Set([
+  'tenement_workers',
+  'tenement_workers_mumbai',
+  'tenement_mumbai',
+  'tenement_middle',
+  'tenement_elite',
   'slums_east_end',
+  'slums_mumbai',
 ]);
 
 const CRAFT_TYPE_IDS = new Set([
@@ -57,9 +74,6 @@ const CRAFT_TYPE_IDS = new Set([
   'building_depot',
   'rural_depot',
   'transport_company',
-  'tenement_workers',
-  'tenement_middle',
-  'tenement_elite',
 ]);
 
 export const BuildToolbar: React.FC<BuildToolbarProps> = ({
@@ -67,6 +81,7 @@ export const BuildToolbar: React.FC<BuildToolbarProps> = ({
   selectedType,
   gold,
   currentMap,
+  activeRegion = 'london',
   isBuildMode,
   isDemolishMode,
   onToggleBuildMode: _onToggleBuildMode,
@@ -77,6 +92,8 @@ export const BuildToolbar: React.FC<BuildToolbarProps> = ({
     private: true,
     industrial: true,
     craft: true,
+    residential: true,
+    transport: true,
     public: false,
   });
 
@@ -87,9 +104,16 @@ export const BuildToolbar: React.FC<BuildToolbarProps> = ({
     return null;
   }
 
-  const allowed = catalog.filter((item) => isBuildingAllowedOnMap(item.typeId, currentMap));
+  const allowed = catalog.filter((item) => isBuildingAllowedOnMap(item.typeId, currentMap, activeRegion));
+  const residentialItems = allowed.filter((item) => RESIDENTIAL_TYPE_IDS.has(item.typeId));
+  const transportItems = allowed.filter((item) => TRANSPORT_INFRA_IDS.has(item.typeId));
   const publicItems = allowed.filter((item) => PUBLIC_TYPE_IDS.has(item.typeId));
-  const privateItems = allowed.filter((item) => !PUBLIC_TYPE_IDS.has(item.typeId));
+  const privateItems = allowed.filter(
+    (item) =>
+      !PUBLIC_TYPE_IDS.has(item.typeId) &&
+      !TRANSPORT_INFRA_IDS.has(item.typeId) &&
+      !RESIDENTIAL_TYPE_IDS.has(item.typeId)
+  );
   const craftItems = privateItems.filter((item) => CRAFT_TYPE_IDS.has(item.typeId));
   const industrialItems = privateItems.filter((item) => !CRAFT_TYPE_IDS.has(item.typeId));
 
@@ -210,7 +234,57 @@ export const BuildToolbar: React.FC<BuildToolbarProps> = ({
           )}
         </div>
 
-        {/* GAŁĄŹ 2: BUDYNKI PUBLICZNE */}
+        {/* GAŁĄŹ 2: BUDYNKI MIESZKALNE */}
+        {residentialItems.length > 0 && (
+          <div className="rounded-xl bg-stone-950/50 border border-stone-800 p-2 space-y-1.5">
+            <button
+              type="button"
+              onClick={() => toggleBranch('residential')}
+              className="w-full flex items-center justify-between font-bold text-orange-200 cursor-pointer"
+            >
+              <span>🏘️ Budynki Mieszkalne ({residentialItems.length})</span>
+              <span className="text-[10px] text-stone-400">
+                {openBranches.residential ? '▼' : '▶'}
+              </span>
+            </button>
+
+            {openBranches.residential && (
+              <div
+                style={{ marginLeft: 12, paddingLeft: 12, marginTop: 6 }}
+                className="space-y-1 border-l-2 border-stone-600/80"
+              >
+                {residentialItems.map(renderItemRow)}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* GAŁĄŹ 3: INFRASTRUKTURA TRANSPORTOWA */}
+        {transportItems.length > 0 && (
+          <div className="rounded-xl bg-stone-950/50 border border-stone-800 p-2 space-y-1.5">
+            <button
+              type="button"
+              onClick={() => toggleBranch('transport')}
+              className="w-full flex items-center justify-between font-bold text-amber-200 cursor-pointer"
+            >
+              <span>🛣️ Infrastruktura transportowa ({transportItems.length})</span>
+              <span className="text-[10px] text-stone-400">
+                {openBranches.transport ? '▼' : '▶'}
+              </span>
+            </button>
+
+            {openBranches.transport && (
+              <div
+                style={{ marginLeft: 12, paddingLeft: 12, marginTop: 6 }}
+                className="space-y-1 border-l-2 border-stone-600/80"
+              >
+                {transportItems.map(renderItemRow)}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* GAŁĄŹ 3: BUDYNKI PUBLICZNE */}
         <div className="rounded-xl bg-stone-950/50 border border-stone-800 p-2 space-y-1.5">
           <button
             type="button"

@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { IsometricModals } from './IsometricModals';
 import { AdminParametersModal } from './admin/AdminParametersModal';
 import { SaveLoadModal } from './modal/SaveLoadModal';
@@ -13,7 +13,7 @@ import { CATALOG } from './catalog';
 import { useWorldMaps } from './useWorldMaps';
 import { CITY_GEOMETRY, RURAL_GEOMETRY } from './mapConfig';
 import type { RebuildTarget } from './modal/RebuildDemolishModal';
-import { screenToTile } from './isoMath';
+import { useCanvasInteractions } from './useCanvasInteractions';
 import { useIsometricAssets } from './useIsometricAssets';
 import { useCityActions } from './useCityActions';
 import { useGameClock } from './clock/useGameClock';
@@ -28,15 +28,11 @@ export const Isometric1880: React.FC = () => {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isSaveLoadOpen, setIsSaveLoadOpen] = useState(false);
   const [pan, setPan] = useState({ x: -20, y: 40 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-  const mouseDownPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const mousePosRef = useRef<{ clientX: number; clientY: number } | null>(null);
   const animFrameRef = useRef<number>(0);
 
-  // Zarządzanie dwiema mapami (Miasto 🏙️ vs Wieś 🌾)
+  // Zarządzanie dwiema mapami (Miasto 🏙️ vs Wieś 🌾) oraz regionami (Londyn vs Mumbaj)
   const {
-    currentMap, setCurrentMap, activeGeometry,
+    currentMap, setCurrentMap, activeRegion, setActiveRegion, activeGeometry,
     terrainTiles, setTerrainTiles, roadOrientations, setRoadOrientations,
     roadTypes, setRoadTypes, placedBuildings, setPlacedBuildings, cityBuildings, allWorldBuildings, autoPlaceCityBuildings, removeCityBuildingsByIds, cityPlayersCount, addNewCityPlayer,
   } = useWorldMaps();
@@ -80,9 +76,45 @@ export const Isometric1880: React.FC = () => {
     roadTypes, setRoadTypes,
     gold, setGold,
     mapType: currentMap,
+    region: activeRegion,
     gridSizeX: activeGeometry.gridSizeX,
     gridSizeY: activeGeometry.gridSizeY,
     setBuildingsState,
+  });
+
+  // Interakcje myszy, przesuwanie kamery i obsługa kliknięć na mapie
+  const {
+    isDragging,
+    mousePosRef,
+    handleMouseDown,
+    handleMouseMove,
+    handleMouseUp,
+    handleDoubleClick,
+    handleWheel,
+  } = useCanvasInteractions({
+    canvasRef,
+    zoom,
+    setZoom,
+    pan,
+    setPan,
+    activeGeometry,
+    currentMap,
+    placedBuildings,
+    terrainTiles,
+    selectedType,
+    setSelectedType,
+    buildRotation,
+    isDemolishMode,
+    setCurrentMap,
+    setHoverTile,
+    setHoverCursorPos,
+    setDemolishTargetBuilding,
+    setInspectingBuilding,
+    setInspectingTerrain,
+    setRebuildTarget,
+    buildOnCoord,
+    demolishRoad,
+    clearForest,
   });
 
   // Ładowanie zasobów graficznych
@@ -190,223 +222,23 @@ export const Isometric1880: React.FC = () => {
     showCoords,
   ]);
 
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    mouseDownPosRef.current = { x: e.clientX, y: e.clientY };
-
-    const clickedTile = screenToTile(
-      e.clientX,
-      e.clientY,
-      canvasRef.current,
-      zoom,
-      pan,
-      activeGeometry.tileWidth,
-      activeGeometry.tileHeight,
-      activeGeometry.gridSizeX,
-      activeGeometry.gridSizeY
-    );
-
-    // 1. TRYB WYBURZANIA: LPM od razu usuwa drzewa i drogi bez pytania, a budynki za potwierdzeniem
-    if (e.button === 0 && isDemolishMode && clickedTile) {
-      const clickedBuilding = [...placedBuildings]
-        .reverse()
-        .find(
-          (b) =>
-            clickedTile.x >= b.x &&
-            clickedTile.x < b.x + b.sizeX &&
-            clickedTile.y >= b.y &&
-            clickedTile.y < b.y + b.sizeY
-        );
-
-      if (clickedBuilding) {
-        setDemolishTargetBuilding(clickedBuilding);
-        return;
-      }
-
-      if (terrainTiles[`${clickedTile.x},${clickedTile.y}`] === 'road') {
-        demolishRoad(clickedTile.x, clickedTile.y);
-        return;
-      }
-
-      const t = terrainTiles[`${clickedTile.x},${clickedTile.y}`];
-      if (t && t.startsWith('forest')) {
-        clearForest(clickedTile.x, clickedTile.y);
-        return;
-      }
-      return;
-    }
-
-    // 2. STAWIANIE WYBRANEGO BUDYNKU / DROGI (LPM)
-    if (e.button === 0 && selectedType && clickedTile) {
-      const curRotation = selectedType.isSquare ? 0 : buildRotation;
-      buildOnCoord(selectedType, curRotation, clickedTile);
-      return;
-    }
-
-    // 3. PRAWY PRZYCISK MYSZY (PPM) -> Anulowanie wyboru budynku (brak menu kontekstowego)
-    if (e.button === 2) {
-      e.preventDefault();
-      if (selectedType) {
-        setSelectedType(null);
-      }
-      return;
-    }
-
-    // 4. LEWY LUB ŚRODKOWY PRZYCISK MYSZY -> Przesuwanie ekranu
-    if (e.button === 0 || e.button === 1) {
-      setIsDragging(true);
-      setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
-    }
-  }, [
-    placedBuildings,
-    selectedType,
-    buildRotation,
-    gold,
-    terrainTiles,
-    pan,
-    zoom,
-    isDemolishMode,
-    activeGeometry,
-    buildOnCoord,
-    demolishRoad,
-    clearForest,
-  ]);
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    mousePosRef.current = { clientX: e.clientX, clientY: e.clientY };
-
-    if (isDragging) {
-      setPan({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
-      return;
-    }
-
-    const tile = screenToTile(
-      e.clientX,
-      e.clientY,
-      canvasRef.current,
-      zoom,
-      pan,
-      activeGeometry.tileWidth,
-      activeGeometry.tileHeight,
-      activeGeometry.gridSizeX,
-      activeGeometry.gridSizeY
-    );
-    setHoverTile((prev) =>
-      prev?.x === tile?.x && prev?.y === tile?.y ? prev : tile
-    );
-    setHoverCursorPos(tile ? { x: e.clientX, y: e.clientY } : null);
-  };
-
-  const handleMouseUp = useCallback((e: React.MouseEvent) => {
-    setIsDragging(false);
-
-    // Jeśli to był krótki klik bez ciągnięcia myszą (< 6px), sprawdzamy kliknięcie w budynek
-    const dist = Math.hypot(e.clientX - mouseDownPosRef.current.x, e.clientY - mouseDownPosRef.current.y);
-    if (dist < 6 && e.button === 0 && !selectedType && !isDemolishMode) {
-      const clickedTile = screenToTile(
-        e.clientX,
-        e.clientY,
-        canvasRef.current,
-        zoom,
-        pan,
-        activeGeometry.tileWidth,
-        activeGeometry.tileHeight,
-        activeGeometry.gridSizeX,
-        activeGeometry.gridSizeY
-      );
-
-      if (clickedTile) {
-        const clickedBuilding = [...placedBuildings]
-          .reverse()
-          .find(
-            (b) =>
-              clickedTile.x >= b.x &&
-              clickedTile.x < b.x + b.sizeX &&
-              clickedTile.y >= b.y &&
-              clickedTile.y < b.y + b.sizeY
-          );
-
-        if (clickedBuilding) {
-          if (clickedBuilding.typeId === 'city_miniature') {
-            setCurrentMap('city');
-            setSelectedType(null);
-            setInspectingBuilding(null);
-            setInspectingTerrain(null);
-            setRebuildTarget(null);
-            return;
-          }
-          setInspectingBuilding(clickedBuilding);
-          setInspectingTerrain(null);
-        }
-      }
-    }
-  }, [selectedType, isDemolishMode, zoom, pan, activeGeometry, placedBuildings, setCurrentMap]);
-
-  // DOUBLE CLICK (dwuklik) -> Otwarcie menu terenu lub budynku
-  const handleDoubleClick = useCallback((e: React.MouseEvent) => {
-    const clickedTile = screenToTile(
-      e.clientX,
-      e.clientY,
-      canvasRef.current,
-      zoom,
-      pan,
-      activeGeometry.tileWidth,
-      activeGeometry.tileHeight,
-      activeGeometry.gridSizeX,
-      activeGeometry.gridSizeY
-    );
-
-    if (!clickedTile) return;
-
-    // a) Dwuklik w budynek
-    const clickedBuilding = [...placedBuildings]
-      .reverse()
-      .find(
-        (b) =>
-          clickedTile.x >= b.x &&
-          clickedTile.x < b.x + b.sizeX &&
-          clickedTile.y >= b.y &&
-          clickedTile.y < b.y + b.sizeY
-      );
-
-    if (clickedBuilding) {
-      if (clickedBuilding.typeId === 'city_miniature') {
-        setCurrentMap('city');
-        setSelectedType(null);
-        setInspectingBuilding(null);
-        setInspectingTerrain(null);
-        setRebuildTarget(null);
-        return;
-      }
-      setInspectingBuilding(clickedBuilding);
-      setInspectingTerrain(null);
-      return;
-    }
-
-    // b) Dwuklik w pole terenu / drogę / las
-    const minWaterX = currentMap === 'rural' ? 2 : 1;
-    if (
-      clickedTile.x >= minWaterX &&
-      clickedTile.x < activeGeometry.gridSizeX &&
-      clickedTile.y >= 0 &&
-      clickedTile.y < activeGeometry.gridSizeY
-    ) {
-      setInspectingTerrain({ x: clickedTile.x, y: clickedTile.y });
-      setInspectingBuilding(null);
-    }
-  }, [zoom, pan, activeGeometry, placedBuildings, currentMap]);
-
-  const handleWheel = (e: React.WheelEvent) => {
-    // Limit przybliżenia max 3.0 (dla wysokorozdzielczych spritów budynków) i min 0.35 dla pełnego widoku mapy
-    setZoom((prev) => Math.max(0.35, Math.min(3.0, prev - e.deltaY * 0.001)));
-  };
-
   return (
     <div
       onContextMenu={(e) => e.preventDefault()}
       className="relative w-full h-full bg-stone-950 overflow-hidden select-none font-sans"
     >
       {currentMap === 'world' ? (
-        <WorldMapView onOpenLondon={() => setCurrentMap('city')} />
+        <WorldMapView
+          activeRegion={activeRegion}
+          onOpenLondon={() => {
+            setActiveRegion('london');
+            setCurrentMap('city');
+          }}
+          onOpenMumbai={() => {
+            setActiveRegion('mumbai');
+            setCurrentMap('city');
+          }}
+        />
       ) : (
         <canvas
           ref={canvasRef}
@@ -459,6 +291,15 @@ export const Isometric1880: React.FC = () => {
         })()}
       <MapSwitcher
         currentMap={currentMap}
+        activeRegion={activeRegion}
+        onChangeRegion={(newRegion) => {
+          setActiveRegion(newRegion);
+          if (currentMap === 'world') setCurrentMap('city');
+          setSelectedType(null);
+          setInspectingBuilding(null);
+          setInspectingTerrain(null);
+          setRebuildTarget(null);
+        }}
         onChangeMap={(newMap) => {
           setCurrentMap(newMap);
           setSelectedType(null);
@@ -506,6 +347,7 @@ export const Isometric1880: React.FC = () => {
                 selectedType={selectedType}
                 gold={gold}
                 currentMap={currentMap}
+                activeRegion={activeRegion}
                 isBuildMode={isBuildMode}
                 isDemolishMode={isDemolishMode}
                 onToggleBuildMode={() => {

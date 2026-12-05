@@ -63,7 +63,7 @@ export const DEFAULT_GAME_PARAMETERS: GameParametersConfig = {
   sheepRecoveryMonths: 2,
   horseInseminationRetryWaitMonths: 1,
 
-  horseDailyFeedKg: 10,
+  horseDailyFeedKg: 1.5,
   horseWorkCapacityHa: 5,
   farmerWorkCapacityHa: 5,
   horseGestationMonths: 11,
@@ -87,8 +87,8 @@ export const DEFAULT_GAME_PARAMETERS: GameParametersConfig = {
   manurePerHa100Kg: 10000,
   farmBaseHectares: 5,
   plantationBaseHectares: 2,
-  farmSeedCostMarketGbp: 22,
-  farmIrrigationCostPerHaGbp: 8,
+  farmSeedCostMarketGbp: 2.2,
+  farmIrrigationCostPerHaGbp: 0.8,
   farmGrainMonthlyQualityLossPercent: 1,
   rubberToolsPerHaYear: 10,
   rubberToolUnitPriceGbp: 12,
@@ -101,8 +101,8 @@ export const DEFAULT_GAME_PARAMETERS: GameParametersConfig = {
   managersPerMiddleTenement: 10,
   elitePerVilla: 4,
 
-  taxWeeklyBuildingGbp: 10,
-  taxWeeklyFieldGbp: 5,
+  taxWeeklyBuildingGbp: 1,
+  taxWeeklyFieldGbp: 0.5,
   taxProfitPercent: 10,
   taxAgricultureProfitPercent: 10,
 };

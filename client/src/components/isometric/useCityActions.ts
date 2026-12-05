@@ -1,6 +1,6 @@
 import React from 'react';
 import type { PlacedBuilding, TileDef, BuildingCatalogItem, BuildingState } from './types';
-import { getBuildingGridDimensions, isBuildingAllowedOnMap, type MapType } from './mapConfig';
+import { getBuildingGridDimensions, isBuildingAllowedOnMap, type MapType, type RegionId } from './mapConfig';
 import {
   hasAdjacentDifferentResidentialType,
   hasBuildingPlacementCollision,
@@ -37,11 +37,12 @@ interface UseCityActionsParams {
   setTerrainTiles: React.Dispatch<React.SetStateAction<Record<string, TileDef['type']>>>;
   roadOrientations: Record<string, 0 | 90>;
   setRoadOrientations: React.Dispatch<React.SetStateAction<Record<string, 0 | 90>>>;
-  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'>;
-  setRoadTypes: React.Dispatch<React.SetStateAction<Record<string, 'curb' | 'seamless' | 'dirt' | 'railway'>>>;
+  roadTypes: Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'>;
+  setRoadTypes: React.Dispatch<React.SetStateAction<Record<string, 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross'>>>;
   gold: number;
   setGold: React.Dispatch<React.SetStateAction<number>>;
   mapType: MapType;
+  region?: RegionId;
   gridSizeX: number;
   gridSizeY: number;
   setBuildingsState?: React.Dispatch<React.SetStateAction<Record<string, BuildingState>>>;
@@ -60,6 +61,7 @@ export function useCityActions(p: UseCityActionsParams) {
     gold,
     setGold,
     mapType,
+    region = 'london',
     gridSizeX,
     gridSizeY,
     setBuildingsState,
@@ -103,7 +105,7 @@ export function useCityActions(p: UseCityActionsParams) {
     setGold((g) => g + 15);
   };
 
-  const changeRoadType = (x: number, y: number, newType: 'curb' | 'seamless' | 'dirt' | 'railway') => {
+  const changeRoadType = (x: number, y: number, newType: 'curb' | 'seamless' | 'dirt' | 'railway' | 'cross') => {
     setRoadTypes((prev) => ({ ...prev, [`${x},${y}`]: newType }));
   };
 
@@ -119,8 +121,8 @@ export function useCityActions(p: UseCityActionsParams) {
   };
 
   const buildOnCoord = (item: BuildingCatalogItem, rot: 0 | 90, coord: { x: number; y: number }): boolean => {
-    // 1. Weryfikacja czy budynek jest dozwolony na aktywnej mapie
-    if (!isBuildingAllowedOnMap(item.typeId, mapType)) {
+    // 1. Weryfikacja czy budynek jest dozwolony na aktywnej mapie i w aktywnym regionie
+    if (!isBuildingAllowedOnMap(item.typeId, mapType, region)) {
       return false;
     }
 

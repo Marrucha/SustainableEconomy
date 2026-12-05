@@ -96,3 +96,16 @@ Ten dokument definiuje jednolity standard techniczny i artystyczny dla wszystkic
    - Wyrenderuj `grid_verify_*.png` na ciemnym tle z siatką `2:1` i sprawdź wizualnie (`read_file`) — **wszystkie 4 rogi (`T`, `R`, `B`, `L`) oraz wszystkie 4 krawędzie działki muszą leżeć dokładnie na rombie siatki `2:1` (`avg_slope ≈ 0.5000`)**, bez wcięć, ucięć narożników ani białych prześwitów między elementami.
    - Zapisz `*_norm.png` i `*_rot90.png` w `client/public/sprites/assets_1880/`.
    - Zarejestruj w `useIsometricAssets.ts` (podbijając `?v=N`) oraz w odpowiednim katalogu (`urbanCatalog.ts` itd.) i zweryfikuj przez `npm run build` (`tsc -b && vite build`).
+
+---
+
+## 7. Referencyjna skala obiektów ulicznych (tight-cropped sprites)
+
+Wszystkie obiekty uliczne przycięte do krawędzi zawartości (`tight-cropped`, `fill_ratio ≈ 0.99`, bez pustych marginesów) **MUSZĄ** być skalowane względem realnej wysokości pojedynczego dorosłego pieszego zmierzonej na ekranie (nie względem rozmiaru komórki spritesheeta!):
+
+- **1 dorosły pieszy (`~1.75 m`):** `0.12 * tileW` (`~15.5 px` przy `tileW = 128`).
+- **Dziecko (`7–9 lat`, `~65%` dorosłego):** stojąca sylwetka `~0.082 * tileW` (`~10.5 px`); cała grupka bawiących się dzieci z obręczą: `drawH = tileW * 0.115` (`~14.7 px`).
+- **Pies średniej wielkości (`~0.55–0.60 m`, `~35%` dorosłego):** `drawH = tileW * 0.055` (`~7 px` wysokości).
+- **Człowiek na wysokim welocypedzie:** `drawH = tileW * 0.175` (`~22.4 px`).
+- **Furmanka z koniem:** `drawW = tileW * 0.42` (na pojedynczej połowie jezdni — brytyjski lewy pas: `y + 0.3` dla osi X, `x + 0.7` dla osi Y).
+- **Z-sorting:** Wszystkie elementy uliczne (`kind: 'cart'`) MUSZĄ brać udział w komparatorze względem krawędzi budynków w `isometricRenderer.ts` (tak jak `pedestrian`), aby nigdy nie wchodziły pod budynki stojące za ulicą.
